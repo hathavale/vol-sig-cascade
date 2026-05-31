@@ -1,0 +1,54 @@
+# Secrets — never commit
+.env
+.env.local
+.env.production
+.env.development
+!.env.example
+*.pem
+*.key
+
+# Local API caches (regenerable)
+.av_daily_cache.json
+**/.av_daily_cache.json
+
+# Local Claude Code settings (may contain machine-specific paths)
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Output reports (these are user-generated scan artifacts, not source)
+Hurst_Analysis_*.md
+hurst_mean_reversion_scan_*.md
+CascadeShortlist_*.md
+VolSigScan_*.md
+HurstScan_*.md
+
+# Local backups
+*-backup.md
+*.bak
+
+# Backtest output dir (large, regenerable)
+backtest/
+
+# The TradingView MCP submodule has its own remote
+tradingview-mcp/
+
+# System config dirs that should never be repoed
+tools/sudoers.d/

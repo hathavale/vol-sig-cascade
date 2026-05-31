@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Routing Cascade Signals to All Option Strategies</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --card: #161b22;
+    --accent: #58a6ff;
+    --hot: #ff6b6b;
+    --cool: #4dd0e1;
+    --warm: #ffb84d;
+    --good: #7ee787;
+    --purple: #d2a8ff;
+    --text: #e6edf3;
+    --muted: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .deck { max-width: 1040px; margin: 0 auto; padding: 24px; }
+  .slide {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 32px 40px;
+    margin-bottom: 24px;
+    border: 1px solid #222b36;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    page-break-after: always;
+    min-height: 540px;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide-num {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: 38px;
+    margin: 0 0 12px;
+    background: linear-gradient(90deg, #58a6ff, #d2a8ff, #ffb84d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  h2 { font-size: 28px; margin: 0 0 6px; color: var(--purple); }
+  h3 { font-size: 18px; margin: 16px 0 6px; color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 17px; margin-bottom: 20px; }
+  .big { font-size: 18px; }
+  .visual { margin: 14px 0; text-align: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 13.5px;
+  }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #30363d; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .key {
+    background: #1f2733;
+    border-left: 4px solid var(--good);
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-top: 14px;
+    font-size: 15px;
+  }
+  .insight {
+    background: #1f1a2e;
+    border-left: 4px solid var(--purple);
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-top: 14px;
+    font-size: 15px;
+  }
+  .footer {
+    margin-top: auto;
+    color: var(--muted);
+    font-size: 12px;
+    padding-top: 14px;
+    border-top: 1px solid #30363d;
+  }
+  ul { padding-left: 20px; }
+  li { margin: 4px 0; }
+  .pill-have { background:#0f2418; color:var(--good); padding:2px 8px; border-radius:999px; font-size:12px; }
+  .pill-need { background:#241318; color:var(--hot); padding:2px 8px; border-radius:999px; font-size:12px; }
+  .pill-partial { background:#2d2a18; color:var(--warm); padding:2px 8px; border-radius:999px; font-size:12px; }
+  code { background:#21262d; padding:1px 5px; border-radius:3px; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- ============ SLIDE 1: YES ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 1 of 10</div>
+  <h1>Yes — But You're Missing Two Axes</h1>
+  <div class="subtitle">The current cascade routes to one strategy. To handle 40, you need to add Implied Volatility and Term Structure to your data pipeline.</div>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 240" width="100%">
+      <!-- 3 axes -->
+      <g>
+        <line x1="100" y1="180" x2="350" y2="180" stroke="#7ee787" stroke-width="3" marker-end="url(#aTip)"/>
+        <text x="365" y="184" fill="#7ee787" font-size="14" font-weight="bold">Direction</text>
+        <text x="100" y="205" fill="#8b949e" font-size="11">(Hurst + Vol Sig — HAVE)</text>
+
+        <line x1="100" y1="180" x2="100" y2="60" stroke="#ff6b6b" stroke-width="3" marker-end="url(#aTip2)"/>
+        <text x="20" y="55" fill="#ff6b6b" font-size="14" font-weight="bold">Volatility</text>
+        <text x="20" y="73" fill="#8b949e" font-size="11">(IV rank / percentile — MISSING)</text>
+
+        <line x1="100" y1="180" x2="220" y2="100" stroke="#ffb84d" stroke-width="3" marker-end="url(#aTip3)"/>
+        <text x="230" y="105" fill="#ffb84d" font-size="14" font-weight="bold">Time</text>
+        <text x="230" y="123" fill="#8b949e" font-size="11">(term structure — MISSING)</text>
+
+        <!-- BPS dot at corner -->
+        <circle cx="320" cy="180" r="8" fill="#58a6ff"/>
+        <text x="320" y="220" text-anchor="middle" fill="#58a6ff" font-size="12">BPS (the one we built)</text>
+      </g>
+
+      <!-- legend right side -->
+      <g transform="translate(500,40)">
+        <text x="0" y="0" fill="#e6edf3" font-size="15" font-weight="bold">The 3-axis frame</text>
+        <text x="0" y="28" fill="#7ee787" font-size="13">• Direction → which way</text>
+        <text x="0" y="52" fill="#ff6b6b" font-size="13">• Vol view → expansion or decay</text>
+        <text x="0" y="76" fill="#ffb84d" font-size="13">• Time → single expiry or calendar</text>
+        <text x="0" y="115" fill="#8b949e" font-size="12">Every option strategy is a point</text>
+        <text x="0" y="131" fill="#8b949e" font-size="12">in this 3D space. Pick the right point</text>
+        <text x="0" y="147" fill="#8b949e" font-size="12">and the strategy chooses itself.</text>
+      </g>
+
+      <defs>
+        <marker id="aTip"  viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7ee787"/></marker>
+        <marker id="aTip2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff6b6b"/></marker>
+        <marker id="aTip3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffb84d"/></marker>
+      </defs>
+    </svg>
+  </div>
+
+  <p class="big">
+    The cascade today answers "is this <b>directionally</b> a good moment?" It doesn't yet answer "is <b>premium rich or cheap</b>?" or "is the <b>IV curve in contango or backwardation</b>?" Without those, you can pick directional spreads — but not iron condors, calendars, or any vol-bearing trade.
+  </p>
+  <p class="big">
+    The good news: the framework <b>generalizes cleanly</b>. Most of the 40 strategies you listed are variations of 8 archetypes. Once you can identify the archetype, the specific strategy is a styling choice.
+  </p>
+  <div class="footer">Continuing the cascade buildout · Slide deck #5 in this series</div>
+</section>
+
+<!-- ============ SLIDE 2: THE 8 ARCHETYPES ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 2 of 10</div>
+  <h2>The 8 Archetypes</h2>
+  <p class="subtitle">Group the 40 strategies into 8 buckets. Routing becomes tractable.</p>
+
+  <table>
+    <tr><th>Archetype</th><th>What you're betting on</th><th>Members (your list)</th></tr>
+    <tr>
+      <td><b>1. Long directional debit</b></td>
+      <td>Direction is right, IV is cheap, time is OK</td>
+      <td>Long Call, Long Put, Bull Call Spread, Bear Put Spread, Synthetic Long, Synthetic Short, ZEBRA</td>
+    </tr>
+    <tr>
+      <td><b>2. Short directional credit</b></td>
+      <td>Direction is right, IV is rich, premium will decay</td>
+      <td><b>Bull Put Spread ⭐</b>, Bear Call Spread, Cash-Secured Put, Ratio Call Spread, Ratio Put Spread, Jade Lizard</td>
+    </tr>
+    <tr>
+      <td><b>3. Long volatility</b></td>
+      <td>Big move coming, direction unknown, IV is currently cheap</td>
+      <td>Long Straddle, Long Strangle, Call Backspread, Put Backspread, Strap, Strip, Guts (long)</td>
+    </tr>
+    <tr>
+      <td><b>4. Short volatility (neutral)</b></td>
+      <td>No big move, IV is rich, time decays</td>
+      <td>Short Straddle, Short Strangle, Iron Condor, Iron Butterfly, Albatross, Twisted Sister</td>
+    </tr>
+    <tr>
+      <td><b>5. Pin trades (debit)</b></td>
+      <td>Price will settle at a specific level</td>
+      <td>Long Butterfly, Long Condor, Broken Wing Butterfly, Skip Strike Butterfly, Christmas Tree Butterfly, Batman</td>
+    </tr>
+    <tr>
+      <td><b>6. Stock-overlay</b></td>
+      <td>You own shares; tune the payoff with options</td>
+      <td>Covered Call, Protective Put, Collar, Covered Straddle</td>
+    </tr>
+    <tr>
+      <td><b>7. Time spreads</b></td>
+      <td>Front-month vs back-month IV differential</td>
+      <td>Calendar Spread, Diagonal Spread, Double Diagonal, Jelly Roll</td>
+    </tr>
+    <tr>
+      <td><b>8. Pure arbitrage</b></td>
+      <td>No view — locked in interest-rate or pricing gap</td>
+      <td>Box Spread</td>
+    </tr>
+  </table>
+
+  <div class="insight">
+    🧠 <b>The implication:</b> 8 routing decisions, not 40. Each archetype has a clean signal recipe. The current cascade nails archetype #2. Adding IV and term structure unlocks #1, #3, #4, #5, #7. Archetype #6 needs a positions table; #8 is rate-driven and unrelated.
+  </div>
+</section>
+
+<!-- ============ SLIDE 3: DIRECTIONAL DEBIT ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 3 of 10 · Archetype 1</div>
+  <h2>Long Directional Debit</h2>
+  <p class="subtitle">"Direction is right + IV is cheap" → pay for the move, don't sell premium.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>Signal recipe</h3>
+      <ul>
+        <li><b>Hurst:</b> ALL_TF_TRENDER, SWING_TRENDER, or MILD_TREND_LEAN — <span class="pill-have">HAVE</span></li>
+        <li><b>VS direction:</b> CMF positive, OBV rising, price above POC (bullish) — or the inverse for bearish — <span class="pill-have">HAVE</span></li>
+        <li><b>IV rank &lt; 30</b> — premium is cheap, debit cost is reasonable — <span class="pill-need">MISSING</span></li>
+        <li><b>Liquidity:</b> bid-ask &lt; 5% of mid on the strikes you'd buy — <span class="pill-need">MISSING</span></li>
+      </ul>
+
+      <h3>Which strategy fits when</h3>
+      <ul>
+        <li><b>Long Call / Put:</b> highest conviction, biggest move expected. Highest theta cost.</li>
+        <li><b>Bull Call Spread / Bear Put Spread:</b> defined risk, partial cost recovery. The "responsible" version.</li>
+        <li><b>Backspread (Call / Put):</b> explosive view + low IV + want unlimited upside on one side. Sell one near-the-money, buy two further out.</li>
+        <li><b>ZEBRA:</b> stock substitute. Buy 2 ITM calls, sell 1 ATM call — net zero extrinsic, ~100 delta, leveraged.</li>
+        <li><b>Synthetic Long/Short:</b> short put + long call (or inverse) = stock equivalent. When you want stock exposure without the capital.</li>
+      </ul>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 360" width="100%">
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">DECISION FLOW</text>
+        <rect x="40" y="40" width="240" height="50" rx="6" fill="#21262d" stroke="#7ee787" stroke-width="2"/>
+        <text x="160" y="63" text-anchor="middle" fill="#7ee787" font-size="13">Hurst TRENDER?</text>
+        <text x="160" y="80" text-anchor="middle" fill="#8b949e" font-size="11">(label in trender family)</text>
+
+        <path d="M160,90 L160,110" stroke="#8b949e" stroke-width="2"/>
+
+        <rect x="40" y="110" width="240" height="50" rx="6" fill="#21262d" stroke="#7ee787" stroke-width="2"/>
+        <text x="160" y="135" text-anchor="middle" fill="#7ee787" font-size="13">VS direction clear?</text>
+        <text x="160" y="151" text-anchor="middle" fill="#8b949e" font-size="11">(CMF/OBV agree)</text>
+
+        <path d="M160,160 L160,180" stroke="#8b949e" stroke-width="2"/>
+
+        <rect x="40" y="180" width="240" height="50" rx="6" fill="#241318" stroke="#ff6b6b" stroke-width="2"/>
+        <text x="160" y="205" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="bold">IV Rank &lt; 30?</text>
+        <text x="160" y="221" text-anchor="middle" fill="#8b949e" font-size="11">← need to add this</text>
+
+        <path d="M160,230 L160,250" stroke="#8b949e" stroke-width="2"/>
+
+        <rect x="40" y="250" width="240" height="80" rx="6" fill="#0f2418" stroke="#7ee787" stroke-width="2"/>
+        <text x="160" y="278" text-anchor="middle" fill="#7ee787" font-size="14" font-weight="bold">→ Debit play</text>
+        <text x="160" y="298" text-anchor="middle" fill="#e6edf3" font-size="12">Long Call/Put or vertical</text>
+        <text x="160" y="316" text-anchor="middle" fill="#8b949e" font-size="11">Backspread if explosive view</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">
+    🎯 The current cascade already picks the right tickers. <b>Adding IV rank flips the recommendation from "BPS" to "long call" when IV is cheap.</b> Same regime, different premium environment, different strategy.
+  </div>
+</section>
+
+<!-- ============ SLIDE 4: SHORT DIRECTIONAL CREDIT ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 4 of 10 · Archetype 2 (current target)</div>
+  <h2>Short Directional Credit</h2>
+  <p class="subtitle">"Direction is right + IV is rich" → sell premium, collect decay. This is what the cascade does today.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>Signal recipe</h3>
+      <ul>
+        <li><b>Hurst:</b> TRENDER family — <span class="pill-have">HAVE</span></li>
+        <li><b>VS:</b> STRONG or MODERATE score, no flow block — <span class="pill-have">HAVE</span></li>
+        <li><b>IV rank &gt; 50</b> ideally &gt; 70 — premium is rich enough to sell — <span class="pill-need">MISSING (but works without it)</span></li>
+        <li><b>Earnings &gt; expiration:</b> <span class="pill-have">HAVE</span></li>
+        <li><b>No M&amp;A event:</b> <span class="pill-have">HAVE</span></li>
+      </ul>
+
+      <h3>Variations beyond plain BPS</h3>
+      <table>
+        <tr><th>Strategy</th><th>When to flip to it</th></tr>
+        <tr><td><b>Bear Call Spread</b></td><td>Hurst trender + flow turns bearish (CMF &lt; 0, OBV falling). Mirror of BPS.</td></tr>
+        <tr><td><b>Cash-Secured Put</b></td><td>Same trender setup, but you'd happily own the stock at the short strike. Bigger capital.</td></tr>
+        <tr><td><b>Ratio Call/Put Spread</b></td><td>Trender + IVR very high + mild conviction. Net credit. Capped one side.</td></tr>
+        <tr><td><b>Jade Lizard</b></td><td>Mild bullish + high IVR. Short put + short call vertical. <b>No upside risk</b> if put credit exceeds call-spread width.</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>The IV bias</h3>
+      <p>The current cascade ignores IV. That's actually OK for BPS in <i>most</i> conditions because:</p>
+      <ul>
+        <li>RVOL elevated often coincides with rich IV</li>
+        <li>Coherence downgrade catches the worst false positives</li>
+      </ul>
+      <p>But on a chronic low-IV name (utility, mega-cap defensive), BPS pays so little that it's not worth the lockup. <b>Adding IVR &gt; 30 as a gate would prune today's smaller-conviction BPS calls</b> (your AMZN, LLY, PLTR cells went to "BPS small size" — IV rank would tell you if they're worth the slot).</p>
+
+      <div class="insight" style="margin-top: 6px;">
+        🧠 The Jade Lizard is the most underrated of these. When IV is rich and you're <i>mildly</i> bullish, it has <b>no upside loss potential</b> — uncommon among credit strategies.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 5: VOL-BEARING ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 5 of 10 · Archetypes 3 + 4</div>
+  <h2>Volatility-Bearing Strategies</h2>
+  <p class="subtitle">Bet on IV moving, not on price moving in a direction. <b>This whole class needs IV data added.</b></p>
+
+  <table>
+    <tr><th>Archetype</th><th>Hurst</th><th>IV signal needed</th><th>Strategies</th></tr>
+    <tr>
+      <td><b>Long vol</b></td>
+      <td>REGIME_TRANSITION, or pre-binary event, or anytime IVR is unusually low</td>
+      <td><b>IVR &lt; 20</b> + expected event (earnings, FDA, court date)</td>
+      <td>Long Straddle, Long Strangle, Long Guts, Call/Put Backspread, Strap (bullish bias), Strip (bearish bias)</td>
+    </tr>
+    <tr>
+      <td><b>Short vol</b></td>
+      <td>REVERTER family (or RANDOM_WALK with price near POC)</td>
+      <td><b>IVR &gt; 50</b>, expected move &gt; historical realized</td>
+      <td>Short Straddle, Short Strangle, Iron Condor, Iron Butterfly, Albatross, Twisted Sister</td>
+    </tr>
+    <tr>
+      <td><b>Pin trades (debit)</b></td>
+      <td>REVERTER + price drifting toward POC</td>
+      <td>IVR moderate; you're buying defined-risk pin exposure</td>
+      <td>Long Butterfly (at POC), Long Condor (in VA), Broken Wing Butterfly (offset risk), Christmas Tree (directional pin), Batman (dual pin)</td>
+    </tr>
+  </table>
+
+  <div class="grid2" style="margin-top: 12px;">
+    <div>
+      <h3>The Hurst-to-vol-strategy bridge</h3>
+      <ul>
+        <li>Your <b>ALL_TF_REVERTER bucket</b> (today: 0 names, but VRTX/PFE in MILD_REVERT_LEAN) is the natural home for <b>iron condors</b>.</li>
+        <li>Your <b>REGIME_TRANSITION bucket</b> (today: AAPL) is the natural home for <b>long straddles</b> when IV is also low — you're betting <i>against</i> the current regime, which is changing.</li>
+        <li>Your <b>RANDOM_WALK bucket</b> with price <i>at POC</i> is a wide iron condor candidate — no Hurst edge, but the VPVR magnet limits drift.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What "expected move" gives you</h3>
+      <p>The straddle price ÷ spot tells you the market's expected move for an expiration. Compare to:</p>
+      <ul>
+        <li><b>Historical realized move</b> over the same window — if expected &gt; historical, options are overpriced → sell vol</li>
+        <li><b>VPVR width</b> (VAH − VAL) — if expected move is larger than VA width, condor strikes should land inside expected move, outside VA</li>
+      </ul>
+      <p>This is the missing dimension that turns "I want to sell vol" into "here's the exact strike pair."</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 6: STOCK-OVERLAY ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 6 of 10 · Archetype 6</div>
+  <h2>Stock-Overlay Strategies</h2>
+  <p class="subtitle">You already own shares. Now you're choosing how to tune the position with options.</p>
+
+  <table>
+    <tr><th>Strategy</th><th>Hurst</th><th>Vol Sig</th><th>IV</th><th>Why</th></tr>
+    <tr>
+      <td><b>Covered Call</b></td>
+      <td>RANDOM_WALK or REVERTER</td>
+      <td>WEAK / NO SETUP (no big move expected)</td>
+      <td>IVR &gt; 40</td>
+      <td>Collect premium while stock drifts. Avoid TRENDERS — you'll cap real upside.</td>
+    </tr>
+    <tr>
+      <td><b>Cash-Secured Put</b></td>
+      <td>TRENDER (mild)</td>
+      <td>WEAK to MODERATE</td>
+      <td>IVR &gt; 40</td>
+      <td>Wheel entry — wait to be assigned at a lower price. Same risk profile as covered call.</td>
+    </tr>
+    <tr>
+      <td><b>Protective Put</b></td>
+      <td>REGIME_TRANSITION or REVERTER (when long stock)</td>
+      <td>flow_block = True is the trigger</td>
+      <td>IVR &lt; 50</td>
+      <td>Buy insurance when you smell trouble. Premium matters because protection is debit.</td>
+    </tr>
+    <tr>
+      <td><b>Collar</b></td>
+      <td>RANDOM_WALK</td>
+      <td>VS NO SETUP</td>
+      <td>IVR irrelevant (net cost is what matters)</td>
+      <td>Box the position. Common when sitting on a winner and don't want to sell.</td>
+    </tr>
+    <tr>
+      <td><b>Covered Straddle</b></td>
+      <td>REVERTER + price at POC</td>
+      <td>VS WEAK</td>
+      <td>IVR &gt; 50</td>
+      <td>Aggressive premium harvest on a stock you already own. Wider risk than CC alone.</td>
+    </tr>
+  </table>
+
+  <div class="key">
+    🎯 <b>Missing data:</b> your current positions. None of the existing scripts know what you actually hold. To recommend overlays, the system needs a <b>positions table</b> — current ticker, share count, cost basis, existing options. That's a Tastytrade/Schwab export ingestion, separate from the AV-driven scanners.
+  </div>
+</section>
+
+<!-- ============ SLIDE 7: TIME SPREADS ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 7 of 10 · Archetype 7</div>
+  <h2>Time Spreads — Calendars &amp; Diagonals</h2>
+  <p class="subtitle">Sell one expiration, buy a later one. Pure bet on the IV term-structure curve.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>Signal recipe</h3>
+      <ul>
+        <li><b>Hurst:</b> usually RANDOM_WALK or mild REVERTER — price stays near the strike</li>
+        <li><b>VS:</b> WEAK / NO SETUP — no directional pressure to wreck the calendar</li>
+        <li><b>IV term structure:</b> <b>front IV &gt; back IV by &gt;10%</b> (backwardation) — front decays faster, back holds value — <span class="pill-need">MISSING</span></li>
+        <li><b>Catalyst within front expiry:</b> earnings, FDA — drives front IV up — <span class="pill-have">HAVE (earnings)</span></li>
+      </ul>
+
+      <h3>The four variants</h3>
+      <ul>
+        <li><b>Calendar Spread:</b> same strike, different expiration. Pure pin + IV bet.</li>
+        <li><b>Diagonal Spread:</b> different strike + different expiration. Lets you add directional bias.</li>
+        <li><b>Double Diagonal:</b> two diagonals (call side + put side). Long vega, short theta locally.</li>
+        <li><b>Jelly Roll:</b> calendar arbitrage — long box at one expiry, short box at another. Bets on interest rate / dividend mispricing. Rarely actionable for retail.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Where calendars shine</h3>
+      <p><b>Pre-earnings calendars</b> are the textbook use case. Front-month IV inflates before earnings; back-month barely moves. You sell the rich front, buy the cheaper back, and harvest the IV crush.</p>
+      <p>Your <b>pre-earnings filter today is set to "SKIP."</b> That's correct for BPS but <i>wrong</i> for calendars. The same pre-earnings signal that says "skip BPS" says "this is calendar prime time" — if IV term structure confirms.</p>
+
+      <div class="insight" style="margin-top: 10px;">
+        🧠 The cascade verdict logic could split: <b>"SKIP — pre-earnings (for BPS)"</b> becomes <b>"CALENDAR — pre-earnings + IV backwardation"</b> for the same row. One signal, two outputs depending on what data you can act on.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 8: OBSCURE ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 8 of 10</div>
+  <h2>The Obscure Ones, Demystified</h2>
+  <p class="subtitle">The exotic-sounding strategies are mostly named variants of the 8 archetypes.</p>
+
+  <table>
+    <tr><th>Strategy</th><th>Archetype</th><th>Plain-English version</th></tr>
+    <tr><td><b>Jade Lizard</b></td><td>2 (short credit, neutral-bullish)</td><td>Short put + short call vertical. <b>Sized so put credit ≥ call spread width = no upside loss.</b> Best when IVR high and you're mildly bullish.</td></tr>
+    <tr><td><b>Twisted Sister</b></td><td>4 (short vol)</td><td>Variation of inverted short strangle. Bet on a very tight range with credit.</td></tr>
+    <tr><td><b>ZEBRA</b></td><td>1 (long debit)</td><td>Stock replacement. 2 long ITM calls − 1 short ATM call = +100 delta, near-zero extrinsic. Leveraged long without time decay.</td></tr>
+    <tr><td><b>Broken Wing Butterfly</b></td><td>5 (pin)</td><td>Butterfly with unequal wings — eliminates one side's risk. Net credit possible. Used as a pin trade with a directional skew.</td></tr>
+    <tr><td><b>Skip Strike Butterfly</b></td><td>5 (pin)</td><td>Butterfly with a missing middle strike. Even more aggressive directional pin.</td></tr>
+    <tr><td><b>Christmas Tree Butterfly</b></td><td>5 (pin)</td><td>1-3-2 butterfly with a directional bias. Like a Broken Wing but more skewed.</td></tr>
+    <tr><td><b>Albatross</b></td><td>4 (short vol)</td><td>Wide iron condor / iron butterfly hybrid. Larger wings, smaller body. Higher P50, lower max credit.</td></tr>
+    <tr><td><b>Batman</b></td><td>5 (pin) ×2</td><td>Two broken-wing butterflies — one on each side of price. Looks like the Batman logo on P&amp;L. Bet on bimodal pin.</td></tr>
+    <tr><td><b>Strap</b></td><td>3 (long vol, bullish)</td><td>2 long calls + 1 long put. Long volatility but biased up. Buy when IVR low + bullish lean.</td></tr>
+    <tr><td><b>Strip</b></td><td>3 (long vol, bearish)</td><td>2 long puts + 1 long call. Long volatility but biased down.</td></tr>
+    <tr><td><b>Guts</b></td><td>3 or 4 (strangle ITM)</td><td>Strangle where both legs are ITM. Used when implied move is small relative to skew.</td></tr>
+    <tr><td><b>Synthetic Long/Short</b></td><td>1 (directional)</td><td>Long call + short put = stock proxy. Used for capital efficiency or to express direction without owning shares.</td></tr>
+    <tr><td><b>Box Spread</b></td><td>8 (arbitrage)</td><td>Long bull call spread + long bear put spread = locked interest-rate position. Retail brokers usually disallow due to assignment risk.</td></tr>
+  </table>
+
+  <div class="key">
+    🎯 <b>None of these need a separate scanner.</b> They're styling choices on top of the archetype router. Once you know "I want short-vol neutral with high IVR," the choice between iron condor, iron butterfly, albatross, twisted sister is about P50, max credit, and strike granularity — not regime detection.
+  </div>
+</section>
+
+<!-- ============ SLIDE 9: WHAT TO ADD ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 9 of 10</div>
+  <h2>What to Add to the Pipeline</h2>
+  <p class="subtitle">Five new columns + one new scanner unlock most of the 40 strategies.</p>
+
+  <h3>Columns to add to <code>hurst_readings</code> (or a sibling table)</h3>
+  <table>
+    <tr><th>Column</th><th>Source</th><th>Unlocks</th></tr>
+    <tr><td><code>iv_rank</code></td><td>AV REALTIME_OPTIONS + 252-day IV history</td><td>Archetypes 1, 2, 4, 6 — the "rich vs cheap" filter</td></tr>
+    <tr><td><code>iv_percentile</code></td><td>same</td><td>Same — robust alternative to IVR for noisy stocks</td></tr>
+    <tr><td><code>expected_move_pct</code></td><td>ATM straddle price ÷ spot, per expiration</td><td>Archetype 3, 4 — sizes condor wings, identifies overpriced vol</td></tr>
+    <tr><td><code>historical_move_pct</code></td><td>Stdev of N-day returns from daily bars</td><td>Cross-check vs expected move — &gt;1.3× ratio = sell vol</td></tr>
+    <tr><td><code>term_struct_ratio</code></td><td>front-month IV ÷ back-month IV</td><td>Archetype 7 — calendar/diagonal entry signal</td></tr>
+    <tr><td><code>liq_spread_pct</code></td><td>ATM bid-ask spread ÷ mid</td><td>Gate — illiquid names get auto-disqualified</td></tr>
+  </table>
+
+  <h3>New verdicts the cascade can issue once those are in</h3>
+  <ul>
+    <li><b>CALENDAR — front IV rich, back cheap</b> (replaces "SKIP — pre-earnings" for some names)</li>
+    <li><b>IRON CONDOR — reverter + IVR &gt; 50</b> (today's iron-condor WATCH list becomes actionable)</li>
+    <li><b>LONG CALL/PUT — trender + IVR &lt; 30</b> (replaces "BPS — small size" when IV is too cheap to sell)</li>
+    <li><b>JADE LIZARD — mild trender + IVR &gt; 70 + bull skew</b></li>
+    <li><b>LONG STRADDLE — regime transition + IVR &lt; 20 + earnings inside expiry</b></li>
+  </ul>
+
+  <div class="key">
+    🎯 <b>Order of build:</b> IVR first (single biggest unlock). Then expected_move. Then term structure. Liquidity gate last — it's a refinement, not a signal.
+  </div>
+</section>
+
+<!-- ============ SLIDE 10: ROADMAP ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 10 of 10</div>
+  <h2>Implementation Roadmap</h2>
+  <p class="subtitle">Phased build-out so each phase ships a working strategy router.</p>
+
+  <table>
+    <tr><th>Phase</th><th>What you build</th><th>Strategies unlocked (cumulative)</th></tr>
+    <tr>
+      <td><b>0 (done)</b></td>
+      <td>Hurst regime + Vol Sig scoring + cascade verdicts</td>
+      <td>Bull Put Spread (+ implicit BCS via flow flip)</td>
+    </tr>
+    <tr>
+      <td><b>1</b></td>
+      <td>Add IV rank + IV percentile columns. Pull AV REALTIME_OPTIONS for each ticker; compute IVR from 252-day history.</td>
+      <td>+ Long Call / Put, Bull Call Spread, Bear Put Spread, Cash-Secured Put, Covered Call, Iron Condor, Iron Butterfly, Short Strangle, Jade Lizard</td>
+    </tr>
+    <tr>
+      <td><b>2</b></td>
+      <td>Add expected_move + historical_move. Straddle price ÷ spot per expiration, vs stdev of returns.</td>
+      <td>+ Long Straddle, Long Strangle, Backspreads (Call/Put), Albatross, properly-sized condor strikes</td>
+    </tr>
+    <tr>
+      <td><b>3</b></td>
+      <td>Add term_struct_ratio. Front-month IV ÷ back-month IV per ticker.</td>
+      <td>+ Calendar Spread, Diagonal Spread, Double Diagonal. Pre-earnings rows now produce CALENDAR verdicts instead of SKIP.</td>
+    </tr>
+    <tr>
+      <td><b>4</b></td>
+      <td>Add positions table (Tastytrade/Schwab export ingester). One row per held option/share.</td>
+      <td>+ Covered Call, Protective Put, Collar, Covered Straddle — all overlay strategies that depend on current holdings.</td>
+    </tr>
+    <tr>
+      <td><b>5</b></td>
+      <td>Skew + liquidity refinement. Vol skew from chain, ATM bid-ask &lt; 5% gate.</td>
+      <td>Better strike selection for asymmetric structures: Broken Wing Butterfly, Christmas Tree, Skip Strike, ZEBRA, Synthetic positions.</td>
+    </tr>
+    <tr>
+      <td><b>6 (research)</b></td>
+      <td>Backtest the cascade verdicts against historical option chain (if AV has it; if not, you'd need OptionMetrics or similar).</td>
+      <td>Validation. Calibrate the conviction weights from real outcomes instead of intuition.</td>
+    </tr>
+  </table>
+
+  <div class="key" style="margin-top: 16px;">
+    🎓 <b>One-sentence summary:</b> The Hurst×VolSig cascade is a <b>direction router</b>; adding IV rank turns it into a <b>direction × volatility router</b>; adding term structure turns it into a <b>direction × volatility × time router</b> that covers ~35 of the 40 strategies you listed. The remaining 5 are stock-overlay (need positions data) or arbitrage (orthogonal to all of this).
+  </div>
+
+  <div class="footer">End of deck · Suggested next build: Phase 1 — IV rank scanner sharing infrastructure with the cascade.</div>
+</section>
+
+</div>
+</body>
+</html>

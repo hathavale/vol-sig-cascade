@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>How the Alert Works — Explained Like You're 12</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --card: #161b22;
+    --accent: #58a6ff;
+    --hot: #ff6b6b;
+    --cool: #4dd0e1;
+    --warm: #ffb84d;
+    --good: #7ee787;
+    --text: #e6edf3;
+    --muted: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .deck { max-width: 1000px; margin: 0 auto; padding: 24px; }
+  .slide {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 36px 44px;
+    margin-bottom: 24px;
+    border: 1px solid #222b36;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    page-break-after: always;
+    min-height: 560px;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide-num {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: 42px;
+    margin: 0 0 12px;
+    background: linear-gradient(90deg, #ffb84d, #ff6b6b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  h2 { font-size: 32px; margin: 0 0 6px; color: var(--warm); }
+  h3 { font-size: 20px; margin: 18px 0 8px; color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 18px; margin-bottom: 24px; }
+  .big { font-size: 20px; }
+  .visual { margin: 18px 0; text-align: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  .tag {
+    display: inline-block;
+    background: #21262d;
+    border: 1px solid #30363d;
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    margin-right: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 15px;
+  }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #30363d; }
+  th { color: var(--muted); font-weight: 600; }
+  .pts-pos { color: var(--good); font-weight: bold; }
+  .pts-neg { color: var(--hot); font-weight: bold; }
+  .key {
+    background: #1f2733;
+    border-left: 4px solid var(--good);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .danger {
+    background: #2a1a1f;
+    border-left: 4px solid var(--hot);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .footer {
+    margin-top: auto;
+    color: var(--muted);
+    font-size: 13px;
+    padding-top: 18px;
+    border-top: 1px solid #30363d;
+  }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .tier-strong { background: #1a3320; color: var(--good); }
+  .tier-mod    { background: #2d2a18; color: var(--warm); }
+  .tier-weak   { background: #2a2018; color: #d9a08c; }
+  .tier-none   { background: #2a1a1f; color: var(--hot); }
+  .tier-row td { padding: 14px 16px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- ============ SLIDE 1: TITLE ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 1 of 10</div>
+  <h1>From Watching the Crowd to Making the Call</h1>
+  <div class="subtitle">How the 6 crowd-watchers become one trading alert</div>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 260" width="100%">
+      <!-- 6 scouts -->
+      <g>
+        <circle cx="80"  cy="80" r="28" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+        <text x="80"  y="86" text-anchor="middle" fill="#58a6ff" font-size="14" font-weight="bold">RVOL</text>
+        <circle cx="190" cy="80" r="28" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+        <text x="190" y="86" text-anchor="middle" fill="#58a6ff" font-size="14" font-weight="bold">VPVR</text>
+        <circle cx="300" cy="80" r="28" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+        <text x="300" y="86" text-anchor="middle" fill="#58a6ff" font-size="14" font-weight="bold">MFI</text>
+        <circle cx="410" cy="80" r="28" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+        <text x="410" y="86" text-anchor="middle" fill="#58a6ff" font-size="14" font-weight="bold">OBV</text>
+        <circle cx="520" cy="80" r="28" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+        <text x="520" y="86" text-anchor="middle" fill="#58a6ff" font-size="14" font-weight="bold">CMF</text>
+        <circle cx="630" cy="80" r="28" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+        <text x="630" y="86" text-anchor="middle" fill="#58a6ff" font-size="14" font-weight="bold">VROC</text>
+      </g>
+      <!-- arrows down -->
+      <g stroke="#8b949e" stroke-width="2" fill="none">
+        <path d="M80,115 L355,170"/>
+        <path d="M190,115 L355,170"/>
+        <path d="M300,115 L355,170"/>
+        <path d="M410,115 L355,170"/>
+        <path d="M520,115 L355,170"/>
+        <path d="M630,115 L355,170"/>
+      </g>
+      <!-- manager / scoreboard -->
+      <rect x="280" y="170" width="240" height="60" rx="8" fill="#21262d" stroke="#ffb84d" stroke-width="2"/>
+      <text x="400" y="195" text-anchor="middle" fill="#ffb84d" font-size="16" font-weight="bold">THE MANAGER</text>
+      <text x="400" y="215" text-anchor="middle" fill="#8b949e" font-size="13">tallies the scout reports</text>
+      <!-- arrow to decision -->
+      <path d="M400,235 L400,250" stroke="#8b949e" stroke-width="2"/>
+      <text x="400" y="258" text-anchor="middle" fill="#7ee787" font-size="14" font-weight="bold">→ TRADE / WAIT / SKIP</text>
+    </svg>
+  </div>
+
+  <p class="big">
+    Last deck: the 6 indicators are 6 different ways of <b>watching the concert crowd</b>.
+  </p>
+  <p class="big">
+    This deck: each indicator is a <b>scout</b> who reports in. A <b>manager</b> (the alert script) adds up their notes into a score, applies a couple of safety rules, and decides whether to <b>book the band for a real show</b> — i.e., place a trade.
+  </p>
+  <div class="footer">Audience: 12-year-old · Continuing the concert metaphor</div>
+</section>
+
+<!-- ============ SLIDE 2: THE BIG IDEA ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 2 of 10</div>
+  <h2>The Big Idea: a Talent-Scout Panel</h2>
+  <p class="subtitle">Each scout casts <b>+ votes</b> when they like what they see and <b>– votes</b> when they don't.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>How it works</h3>
+      <ol>
+        <li>For every stock in the watchlist, the manager sends out all 6 scouts.</li>
+        <li>Each scout looks at <i>their own slice</i> of the crowd (their indicator).</li>
+        <li>They each return a small report: "+1, the crowd is huge" or "-2, fans are sneaking out!"</li>
+        <li>The manager adds the numbers. The total = the <b>score</b>.</li>
+        <li>The score lands the stock in one of four buckets: <b>STRONG / MODERATE / WEAK / NO SETUP</b>.</li>
+      </ol>
+      <h3>Why a panel and not one scout?</h3>
+      <p>Any one scout can be fooled. A huge crowd doesn't always mean a great show (it could be panic). The panel reduces lucky-looking moments to <b>actual setups</b>.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 320" width="100%">
+        <!-- clipboard with checklist -->
+        <rect x="60" y="30" width="200" height="260" rx="10" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+        <rect x="130" y="20" width="60" height="20" rx="4" fill="#30363d"/>
+        <text x="160" y="60" text-anchor="middle" fill="#ffb84d" font-size="14" font-weight="bold">SCOUT REPORT</text>
+        <line x1="80" y1="75" x2="240" y2="75" stroke="#30363d"/>
+
+        <text x="80" y="100" fill="#e6edf3" font-size="13">RVOL crowd huge</text>
+        <text x="240" y="100" text-anchor="end" fill="#7ee787" font-size="14" font-weight="bold">+2</text>
+
+        <text x="80" y="130" fill="#e6edf3" font-size="13">Above POC (clear)</text>
+        <text x="240" y="130" text-anchor="end" fill="#7ee787" font-size="14" font-weight="bold">+1</text>
+
+        <text x="80" y="160" fill="#e6edf3" font-size="13">MFI in sweet spot</text>
+        <text x="240" y="160" text-anchor="end" fill="#7ee787" font-size="14" font-weight="bold">+1</text>
+
+        <text x="80" y="190" fill="#e6edf3" font-size="13">OBV rising</text>
+        <text x="240" y="190" text-anchor="end" fill="#7ee787" font-size="14" font-weight="bold">+1</text>
+
+        <text x="80" y="220" fill="#e6edf3" font-size="13">CMF strong</text>
+        <text x="240" y="220" text-anchor="end" fill="#7ee787" font-size="14" font-weight="bold">+1</text>
+
+        <text x="80" y="250" fill="#e6edf3" font-size="13">VROC normal</text>
+        <text x="240" y="250" text-anchor="end" fill="#8b949e" font-size="14" font-weight="bold">0</text>
+
+        <line x1="80" y1="262" x2="240" y2="262" stroke="#30363d"/>
+        <text x="80" y="282" fill="#e6edf3" font-size="14" font-weight="bold">TOTAL</text>
+        <text x="240" y="282" text-anchor="end" fill="#7ee787" font-size="20" font-weight="bold">+6 STRONG</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 <b>Bottom line:</b> The alert isn't "one magic indicator." It's <b>six small opinions added together</b>.</div>
+</section>
+
+<!-- ============ SLIDE 3: POINTS TABLE ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 3 of 10</div>
+  <h2>The Scorecard</h2>
+  <p class="subtitle">Exactly how many points each scout can give.</p>
+
+  <table>
+    <tr><th>Scout</th><th>What they saw</th><th>Points</th></tr>
+    <tr><td><b>RVOL</b></td><td>Crowd HUGE (RVOL &gt; 2)</td><td class="pts-pos">+2</td></tr>
+    <tr><td><b>RVOL</b></td><td>Crowd elevated (1.3–2.0)</td><td class="pts-pos">+1</td></tr>
+    <tr><td><b>RVOL</b></td><td>Crowd thin (&lt; 1.3)</td><td class="pts-neg">–1</td></tr>
+    <tr><td><b>VPVR</b></td><td>Price above the POC magnet, no empty seats blocking the way up</td><td class="pts-pos">+1</td></tr>
+    <tr><td><b>MFI</b></td><td>In the "ideal entry" mood zone (roughly 20–60)</td><td class="pts-pos">+1</td></tr>
+    <tr><td><b>OBV</b></td><td>Clicker rising AND above its 20-day average</td><td class="pts-pos">+1</td></tr>
+    <tr><td><b>OBV</b></td><td><b>Bearish divergence</b> — price up, headcount down 😱</td><td class="pts-neg">–2</td></tr>
+    <tr><td><b>CMF</b></td><td>Big positive cheer (&gt; +0.15)</td><td class="pts-pos">+1</td></tr>
+    <tr><td><b>CMF</b></td><td>Big negative grumble (&lt; –0.10)</td><td class="pts-neg">–1</td></tr>
+    <tr><td><b>VROC</b></td><td><b>Selling climax</b> — last fans panicking out (reversal!)</td><td class="pts-pos">+2*</td></tr>
+    <tr><td><b>VROC</b></td><td><b>Buying climax</b> — last fans rushing in (top!)</td><td class="pts-neg">–1</td></tr>
+  </table>
+
+  <div class="key">
+    🧮 <b>Read this like grades:</b> a stock's score is just the sum of these. A real-world score usually lands between <b>–4 and +7</b>. Above zero = something's there. Above 5 = a serious setup.
+    <br><br>
+    <span style="color:var(--muted)">* The +2 selling-climax bonus has a safety guard — explained on slide 6.</span>
+  </div>
+</section>
+
+<!-- ============ SLIDE 4: TIERS ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 4 of 10</div>
+  <h2>The Four Verdicts</h2>
+  <p class="subtitle">Where does the final score land?</p>
+
+  <table>
+    <tr><th>Score</th><th>Verdict</th><th>What the manager does</th></tr>
+    <tr class="tier-row tier-strong">
+      <td>5 or more</td>
+      <td>🟢 STRONG</td>
+      <td>Headline of the report. Real trade candidate.</td>
+    </tr>
+    <tr class="tier-row tier-mod">
+      <td>3 or 4</td>
+      <td>🟡 MODERATE</td>
+      <td>Worth a look. Confirm with the chart before booking.</td>
+    </tr>
+    <tr class="tier-row tier-weak">
+      <td>1 or 2</td>
+      <td>🟠 WEAK</td>
+      <td>Don't act. Maybe revisit tomorrow.</td>
+    </tr>
+    <tr class="tier-row tier-none">
+      <td>0 or below</td>
+      <td>🔴 NO SETUP</td>
+      <td>Skip. Crowd isn't telling us anything good.</td>
+    </tr>
+  </table>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 110" width="100%">
+      <!-- score gauge -->
+      <line x1="40" y1="60" x2="760" y2="60" stroke="#30363d" stroke-width="4"/>
+      <!-- tier zones -->
+      <rect x="40"  y="50" width="180" height="20" fill="#ff6b6b" opacity="0.6"/>
+      <rect x="220" y="50" width="120" height="20" fill="#ffb84d" opacity="0.5"/>
+      <rect x="340" y="50" width="160" height="20" fill="#ffb84d" opacity="0.8"/>
+      <rect x="500" y="50" width="260" height="20" fill="#7ee787" opacity="0.7"/>
+      <!-- labels -->
+      <text x="130" y="40" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="bold">NO SETUP</text>
+      <text x="280" y="40" text-anchor="middle" fill="#ffb84d" font-size="13" font-weight="bold">WEAK</text>
+      <text x="420" y="40" text-anchor="middle" fill="#ffb84d" font-size="13" font-weight="bold">MODERATE</text>
+      <text x="630" y="40" text-anchor="middle" fill="#7ee787" font-size="13" font-weight="bold">STRONG</text>
+      <!-- ticks -->
+      <text x="40"  y="95" text-anchor="middle" fill="#8b949e" font-size="11">–4</text>
+      <text x="220" y="95" text-anchor="middle" fill="#8b949e" font-size="11">0</text>
+      <text x="340" y="95" text-anchor="middle" fill="#8b949e" font-size="11">+1</text>
+      <text x="500" y="95" text-anchor="middle" fill="#8b949e" font-size="11">+3</text>
+      <text x="630" y="95" text-anchor="middle" fill="#8b949e" font-size="11">+5</text>
+      <text x="760" y="95" text-anchor="middle" fill="#8b949e" font-size="11">+8</text>
+    </svg>
+  </div>
+
+  <div class="key">🎯 The score is just the start. Before the manager actually books a band, two <b>safety rules</b> get applied — coming up next.</div>
+</section>
+
+<!-- ============ SLIDE 5: COHERENCE / TRAP DETECTOR ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 5 of 10 · Safety Rule #1</div>
+  <h2>The Trap Detector</h2>
+  <p class="subtitle">A high score with a <b>bad vibe</b> gets demoted one notch.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The problem</h3>
+      <p>Sometimes the score adds up nicely — big crowd, popular price zone — but underneath, the <b>mood is rotten</b>:</p>
+      <ul>
+        <li>CMF is <b>negative</b> (fans were grumbling, not cheering), or</li>
+        <li>OBV is <b>falling</b> (the clicker is going down — net leaving), or</li>
+        <li>Price slipped <b>below VAL</b> (the bottom of the popular zone).</li>
+      </ul>
+      <p>This is the classic <b>"looks good, isn't"</b> trap. The score adds up, but the underlying mood disagrees.</p>
+
+      <h3>The rule</h3>
+      <p>If any of those 3 are true, the manager <b>demotes by one tier</b>:</p>
+      <ul>
+        <li>STRONG → MODERATE</li>
+        <li>MODERATE → WEAK</li>
+      </ul>
+      <p>And on the printed report it adds a note: <b>"Action: skip — flow disagrees with score."</b></p>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 320" width="100%">
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">TRAP EXAMPLE</text>
+
+        <!-- score showing strong -->
+        <rect x="40" y="50" width="240" height="70" rx="8" fill="#1a3320" stroke="#7ee787" stroke-width="2"/>
+        <text x="160" y="78" text-anchor="middle" fill="#7ee787" font-size="14" font-weight="bold">Score: +6 → STRONG</text>
+        <text x="160" y="100" text-anchor="middle" fill="#8b949e" font-size="11">(RVOL huge, above POC, MFI ideal…)</text>
+
+        <!-- arrow + trap -->
+        <path d="M160,130 L160,150" stroke="#ff6b6b" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#ff6b6b"/>
+          </marker>
+        </defs>
+
+        <rect x="40" y="160" width="240" height="80" rx="8" fill="#2a1a1f" stroke="#ff6b6b" stroke-width="2"/>
+        <text x="160" y="185" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="bold">But… CMF –0.18</text>
+        <text x="160" y="205" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="bold">OBV falling</text>
+        <text x="160" y="225" text-anchor="middle" fill="#8b949e" font-size="11">"fans are quietly leaving"</text>
+
+        <path d="M160,250 L160,265" stroke="#ffb84d" stroke-width="3" fill="none"/>
+        <rect x="40" y="270" width="240" height="40" rx="8" fill="#2d2a18" stroke="#ffb84d" stroke-width="2"/>
+        <text x="160" y="296" text-anchor="middle" fill="#ffb84d" font-size="14" font-weight="bold">↓ Demoted to MODERATE → SKIP</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="danger">⚠️ <b>Why this exists:</b> A bull put spread (the strategy this alert is built around) <i>only works</i> when the price doesn't crash. If mood is already bearish, selling bull put premium is walking into a buzz-saw — even if the score looks pretty.</div>
+</section>
+
+<!-- ============ SLIDE 6: SELLING CLIMAX GUARD ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 6 of 10 · Safety Rule #2</div>
+  <h2>The Climax Guard</h2>
+  <p class="subtitle">"Don't reward a panic-bottom unless the mood is at least neutral."</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The problem</h3>
+      <p>A <b>selling climax</b> (VROC &gt; 200% on a down day) is usually a great signal — it means the last weak fans gave up, and a bounce is likely. So normally, the manager hands out <b>+2</b> for it.</p>
+      <p>But if the mood is <b>already terrible</b> — CMF negative AND OBV falling — the climax might just be <i>the start of more selling</i>, not the bottom. Handing out +2 here makes the score lie.</p>
+
+      <h3>The rule</h3>
+      <p>Only give the <b>+2 climax bonus</b> if BOTH are true:</p>
+      <ul>
+        <li>CMF is <b>not negative</b> (mood at least neutral)</li>
+        <li>OBV is <b>not falling</b> (clicker not collapsing)</li>
+      </ul>
+      <p>If those fail, the climax still gets <i>noted</i> in the report — but with the tag <b>"(no bonus: flow bearish)"</b> so you can see why.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 320" width="100%">
+        <!-- two scenarios -->
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">SAME CLIMAX, TWO VERDICTS</text>
+
+        <!-- A: real bottom -->
+        <rect x="20" y="50" width="135" height="240" rx="8" fill="#1a3320" stroke="#7ee787" stroke-width="2"/>
+        <text x="87" y="75" text-anchor="middle" fill="#7ee787" font-size="13" font-weight="bold">A: Real bottom</text>
+        <text x="87" y="105" text-anchor="middle" fill="#e6edf3" font-size="11">Climax + CMF +0.05</text>
+        <text x="87" y="125" text-anchor="middle" fill="#e6edf3" font-size="11">OBV flat</text>
+        <text x="87" y="160" text-anchor="middle" fill="#8b949e" font-size="11">→ flow OK</text>
+        <text x="87" y="200" text-anchor="middle" fill="#7ee787" font-size="22" font-weight="bold">+2 ✅</text>
+        <text x="87" y="245" text-anchor="middle" fill="#7ee787" font-size="11">"Reversal candidate"</text>
+
+        <!-- B: trap climax -->
+        <rect x="165" y="50" width="135" height="240" rx="8" fill="#2a1a1f" stroke="#ff6b6b" stroke-width="2"/>
+        <text x="232" y="75" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="bold">B: Trap climax</text>
+        <text x="232" y="105" text-anchor="middle" fill="#e6edf3" font-size="11">Climax + CMF –0.20</text>
+        <text x="232" y="125" text-anchor="middle" fill="#e6edf3" font-size="11">OBV falling</text>
+        <text x="232" y="160" text-anchor="middle" fill="#8b949e" font-size="11">→ flow bad</text>
+        <text x="232" y="200" text-anchor="middle" fill="#ff6b6b" font-size="22" font-weight="bold">+0 ❌</text>
+        <text x="232" y="245" text-anchor="middle" fill="#ff6b6b" font-size="11">"no bonus: flow bearish"</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 <b>The general idea:</b> A signal that <i>usually</i> means "good news" can mean "trap" when everything else is screaming the opposite. The script is humble enough to check.</div>
+</section>
+
+<!-- ============ SLIDE 7: PRE-EARNINGS STOP SIGN ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 7 of 10 · Filter #1</div>
+  <h2>The Pre-Earnings Stop Sign</h2>
+  <p class="subtitle">"Don't book the band the night before a make-or-break performance."</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The concert idea</h3>
+      <p>Every 3 months, every company has an <b>earnings call</b> — they tell the world how much money they made. It's like a <b>big audition</b>. The stock can swing <b>10–20%</b> overnight on the result.</p>
+      <p>No volume signal can predict that. It's a coin flip with a megaphone.</p>
+
+      <h3>The rule</h3>
+      <p>The script pulls Alpha Vantage's earnings calendar. If a stock has earnings in the <b>next 7 days</b>:</p>
+      <ul>
+        <li>The row gets a big <b>⚠ PRE-EARNINGS</b> tag.</li>
+        <li>The "suggested action" line is <b>suppressed</b>.</li>
+        <li>The report explicitly says: <b>"Action: skip — pre-earnings window."</b></li>
+      </ul>
+      <p>Doesn't matter if the score is +8. We don't trade options into earnings.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 320" width="100%">
+        <!-- calendar -->
+        <rect x="40" y="40" width="240" height="240" rx="8" fill="#21262d" stroke="#30363d"/>
+        <rect x="40" y="40" width="240" height="40" fill="#ff6b6b"/>
+        <text x="160" y="68" text-anchor="middle" fill="#fff" font-size="16" font-weight="bold">EARNINGS WEEK</text>
+        <!-- days -->
+        <g font-size="13" fill="#8b949e">
+          <text x="70"  y="110" text-anchor="middle">M</text>
+          <text x="110" y="110" text-anchor="middle">T</text>
+          <text x="150" y="110" text-anchor="middle">W</text>
+          <text x="190" y="110" text-anchor="middle">T</text>
+          <text x="230" y="110" text-anchor="middle">F</text>
+        </g>
+        <g fill="#e6edf3" font-size="14">
+          <rect x="55"  y="130" width="30" height="30" rx="3" fill="#2d2a18"/>
+          <text x="70"  y="150" text-anchor="middle">D1</text>
+          <rect x="95"  y="130" width="30" height="30" rx="3" fill="#2d2a18"/>
+          <text x="110" y="150" text-anchor="middle">D2</text>
+          <rect x="135" y="130" width="30" height="30" rx="3" fill="#2d2a18"/>
+          <text x="150" y="150" text-anchor="middle">D3</text>
+          <rect x="175" y="130" width="30" height="30" rx="3" fill="#2d2a18"/>
+          <text x="190" y="150" text-anchor="middle">D4</text>
+          <rect x="215" y="130" width="30" height="30" rx="3" fill="#2d2a18"/>
+          <text x="230" y="150" text-anchor="middle">D5</text>
+          <rect x="55"  y="170" width="30" height="30" rx="3" fill="#2d2a18"/>
+          <text x="70"  y="190" text-anchor="middle">D6</text>
+          <rect x="95"  y="170" width="30" height="30" rx="3" fill="#2d2a18"/>
+          <text x="110" y="190" text-anchor="middle">D7</text>
+          <!-- earnings day -->
+          <rect x="135" y="170" width="30" height="30" rx="3" fill="#ff6b6b"/>
+          <text x="150" y="190" text-anchor="middle" fill="#fff" font-weight="bold">📊</text>
+        </g>
+        <text x="160" y="240" text-anchor="middle" fill="#ff6b6b" font-size="14" font-weight="bold">Earnings in ≤ 7 days</text>
+        <text x="160" y="262" text-anchor="middle" fill="#ffb84d" font-size="14" font-weight="bold">→ SKIP, no matter the score</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 <b>One rule per standing rules:</b> "Earnings hard stop. Never silently hold through earnings."</div>
+</section>
+
+<!-- ============ SLIDE 8: M&A / EXCLUSION FILTER ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 8 of 10 · Filter #2</div>
+  <h2>The "Band About to Break Up" Filter</h2>
+  <p class="subtitle">Some bands aren't going to play another show. Don't book them.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The concert idea</h3>
+      <p>If a company is being <b>bought out</b> by another (M&amp;A — mergers and acquisitions), its stock often <b>locks near the deal price</b> and barely moves. Volume signals still fire, but the stock can't go anywhere — the band is being absorbed by a bigger band.</p>
+      <p>Worse: if the deal falls through, the stock <b>crashes overnight</b>. Selling option premium on a takeover target is asymmetric and bad.</p>
+
+      <h3>What the script does</h3>
+      <ol>
+        <li>Pulls the last <b>14 days of news</b> from Alpha Vantage, filtered to M&amp;A topic only.</li>
+        <li>Scans headlines for words like <i>"acquire," "merger," "tender offer," "going private."</i></li>
+        <li>Any matching ticker gets flagged with <b>⚠ M&amp;A news</b>.</li>
+        <li>There's also a manual <code>exclusions.txt</code> file for known takeover targets — those get a <b>⛔</b> badge.</li>
+      </ol>
+      <p>Flagged tickers are <b>pulled out of the shortlist</b> entirely, even if their score is +7. They land in a separate "Excluded" section with the headlines printed.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 320" width="100%">
+        <!-- two doors -->
+        <rect x="30" y="40" width="120" height="200" rx="8" fill="#21262d" stroke="#7ee787" stroke-width="2"/>
+        <text x="90" y="70" text-anchor="middle" fill="#7ee787" font-size="13" font-weight="bold">SHORTLIST</text>
+        <text x="90" y="110" text-anchor="middle" fill="#e6edf3" font-size="36">✅</text>
+        <text x="90" y="160" text-anchor="middle" fill="#8b949e" font-size="11">clean tickers</text>
+        <text x="90" y="180" text-anchor="middle" fill="#8b949e" font-size="11">go here</text>
+
+        <rect x="170" y="40" width="120" height="200" rx="8" fill="#21262d" stroke="#ff6b6b" stroke-width="2"/>
+        <text x="230" y="70" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="bold">EXCLUDED</text>
+        <text x="230" y="110" text-anchor="middle" fill="#e6edf3" font-size="36">⛔</text>
+        <text x="230" y="160" text-anchor="middle" fill="#8b949e" font-size="11">M&amp;A or manual</text>
+        <text x="230" y="180" text-anchor="middle" fill="#8b949e" font-size="11">flag goes here</text>
+
+        <text x="160" y="280" text-anchor="middle" fill="#ffb84d" font-size="12">Filter happens AFTER scoring,</text>
+        <text x="160" y="298" text-anchor="middle" fill="#ffb84d" font-size="12">so you still see why they were dropped.</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="danger">⚠️ The report keeps these in their own section with headlines so you can see exactly <i>why</i> they were dropped — never silently filtered.</div>
+</section>
+
+<!-- ============ SLIDE 9: WATCH LIST ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 9 of 10</div>
+  <h2>The Watch List — "Almost a Setup"</h2>
+  <p class="subtitle">Catching the bands that <b>nearly</b> qualified.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The concert idea</h3>
+      <p>Sometimes a stock scores too low to make the shortlist (1 or 2 points) — but it has <b>one really loud scout report</b> on its own. Like:</p>
+      <ul>
+        <li>RVOL &gt; 2.0 (huge crowd today)</li>
+        <li>CMF &gt; +0.15 (big cheer)</li>
+        <li>Selling climax detected</li>
+        <li>MFI &lt; 20 (capitulation)</li>
+      </ul>
+      <p>The full setup isn't there yet, but if <b>one more piece</b> falls into place tomorrow, this becomes a real signal.</p>
+
+      <h3>What the script does</h3>
+      <p>It writes them to a separate <b>"Watch (near-misses)"</b> section, sorted so the most interesting ones (huge volume, climax) show first.</p>
+      <p>You don't trade them. You watch them.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 320" width="100%">
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">FOUR BUCKETS</text>
+        <rect x="40" y="40"  width="240" height="50" rx="6" fill="#1a3320" stroke="#7ee787"/>
+        <text x="55" y="71" fill="#7ee787" font-size="13" font-weight="bold">🟢 SHORTLIST (STRONG / MOD)</text>
+
+        <rect x="40" y="100" width="240" height="50" rx="6" fill="#2d2a18" stroke="#ffb84d"/>
+        <text x="55" y="131" fill="#ffb84d" font-size="13" font-weight="bold">🟡 WATCH (near-misses)</text>
+
+        <rect x="40" y="160" width="240" height="50" rx="6" fill="#2a1a1f" stroke="#ff6b6b"/>
+        <text x="55" y="191" fill="#ff6b6b" font-size="13" font-weight="bold">⛔ EXCLUDED (M&amp;A)</text>
+
+        <rect x="40" y="220" width="240" height="50" rx="6" fill="#21262d" stroke="#30363d"/>
+        <text x="55" y="251" fill="#8b949e" font-size="13" font-weight="bold">⚪ NO SETUP (skip)</text>
+
+        <text x="160" y="298" text-anchor="middle" fill="#8b949e" font-size="11">Every ticker lands in exactly one.</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 The watch list is <b>tomorrow's homework</b> — by the next scan, some of these will have matured into a STRONG signal.</div>
+</section>
+
+<!-- ============ SLIDE 10: THE OUTPUT ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 10 of 10</div>
+  <h2>What the Alert Actually Tells You to Do</h2>
+  <p class="subtitle">From score → to a real options trade ticket.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The recommended trade</h3>
+      <p>For each ticker that survives all filters, the alert suggests a <b>bull put spread</b>:</p>
+      <ul>
+        <li><b>Sell</b> a put near <b>VAL</b> (the bottom of the popular price zone).</li>
+        <li><b>Buy</b> a cheaper put below it for protection.</li>
+        <li><b>Target</b>: price drifts toward <b>POC</b> (the magnet level) → spread decays → profit.</li>
+        <li><b>Manage</b>: close at <b>50% max profit</b> as a standing GTC order.</li>
+      </ul>
+      <p>The crowd told us: "Lots of fans, popular zone, cheering, no panic, no earnings, no buyout." That's a setup where selling some downside premium tends to pay.</p>
+
+      <h3>The whole pipeline in one breath</h3>
+      <ol>
+        <li>Pull watchlist + earnings calendar + M&amp;A news</li>
+        <li>For each ticker → 6 scout reports → score</li>
+        <li>Apply trap detector + climax guard</li>
+        <li>Apply pre-earnings + M&amp;A filters</li>
+        <li>Sort into Shortlist / Watch / Excluded / No Setup</li>
+        <li>Print a Markdown report to the Obsidian vault</li>
+      </ol>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 360" width="100%">
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">BULL PUT SPREAD ON THE CROWD CHART</text>
+
+        <!-- VPVR-style with markers -->
+        <rect x="60" y="50" width="200" height="280" fill="#21262d" stroke="#30363d"/>
+        <!-- popular zone -->
+        <rect x="60" y="120" width="200" height="120" fill="#ffb84d" opacity="0.15"/>
+        <text x="270" y="125" text-anchor="end" fill="#ffb84d" font-size="11">VAH</text>
+        <line x1="60" y1="125" x2="260" y2="125" stroke="#ffb84d" stroke-dasharray="3" opacity="0.7"/>
+        <text x="270" y="180" text-anchor="end" fill="#ff6b6b" font-size="12" font-weight="bold">POC (target)</text>
+        <line x1="60" y1="180" x2="260" y2="180" stroke="#ff6b6b" stroke-width="2"/>
+        <text x="270" y="235" text-anchor="end" fill="#ffb84d" font-size="11">VAL ← short put</text>
+        <line x1="60" y1="235" x2="260" y2="235" stroke="#7ee787" stroke-width="2"/>
+        <!-- long put protection -->
+        <line x1="60" y1="275" x2="260" y2="275" stroke="#58a6ff" stroke-width="2" stroke-dasharray="4"/>
+        <text x="270" y="278" text-anchor="end" fill="#58a6ff" font-size="11">long put (protection)</text>
+
+        <!-- price marker -->
+        <circle cx="160" cy="160" r="6" fill="#fff"/>
+        <text x="160" y="148" text-anchor="middle" fill="#fff" font-size="11">price now</text>
+
+        <text x="160" y="350" text-anchor="middle" fill="#8b949e" font-size="11">Sell near VAL · Buy lower · Wait for POC</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">
+    🎓 <b>One sentence to remember:</b> The alert is a panel of 6 scouts watching the concert crowd, a manager tallying their reports, two safety rules to catch traps, two filters to skip dangerous events — and the output is a tradeable spread aimed at the most popular price.
+  </div>
+  <div class="footer">End of deck · Companion to volume_indicators_explained.html</div>
+</section>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Volume Indicators — Explained Like You're 12</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --card: #161b22;
+    --accent: #58a6ff;
+    --hot: #ff6b6b;
+    --cool: #4dd0e1;
+    --warm: #ffb84d;
+    --good: #7ee787;
+    --text: #e6edf3;
+    --muted: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .deck {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .slide {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 36px 44px;
+    margin-bottom: 24px;
+    border: 1px solid #222b36;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    page-break-after: always;
+    min-height: 560px;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide-num {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: 42px;
+    margin: 0 0 12px;
+    background: linear-gradient(90deg, #58a6ff, #7ee787);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  h2 {
+    font-size: 32px;
+    margin: 0 0 6px;
+    color: var(--accent);
+  }
+  h3 {
+    font-size: 20px;
+    margin: 18px 0 8px;
+    color: var(--warm);
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 18px;
+    margin-bottom: 24px;
+  }
+  .big {
+    font-size: 22px;
+  }
+  .visual {
+    margin: 18px 0;
+    text-align: center;
+  }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .tag {
+    display: inline-block;
+    background: #21262d;
+    border: 1px solid #30363d;
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    margin-right: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 15px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #30363d;
+  }
+  th { color: var(--muted); font-weight: 600; }
+  .key {
+    background: #1f2733;
+    border-left: 4px solid var(--good);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .footer {
+    margin-top: auto;
+    color: var(--muted);
+    font-size: 13px;
+    padding-top: 18px;
+    border-top: 1px solid #30363d;
+  }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .emoji { font-size: 28px; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- ============ SLIDE 1: TITLE ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 1 of 9</div>
+  <h1>Volume Indicators</h1>
+  <div class="subtitle">Reading the stock market like you read a concert crowd</div>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 320" width="100%">
+      <!-- stage -->
+      <rect x="280" y="40" width="240" height="90" rx="6" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+      <text x="400" y="92" text-anchor="middle" fill="#58a6ff" font-size="22" font-weight="bold">THE STAGE</text>
+      <text x="400" y="115" text-anchor="middle" fill="#8b949e" font-size="13">(the stock's price)</text>
+      <!-- band members -->
+      <circle cx="340" cy="70" r="10" fill="#ffb84d"/>
+      <circle cx="400" cy="65" r="10" fill="#ff6b6b"/>
+      <circle cx="460" cy="70" r="10" fill="#7ee787"/>
+      <!-- crowd -->
+      <text x="80" y="180" fill="#8b949e" font-size="14">THE CROWD = volume</text>
+      <g fill="#4dd0e1">
+        <!-- rows of fans -->
+        <circle cx="100" cy="220" r="8"/><circle cx="130" cy="220" r="8"/><circle cx="160" cy="220" r="8"/>
+        <circle cx="190" cy="220" r="8"/><circle cx="220" cy="220" r="8"/><circle cx="250" cy="220" r="8"/>
+        <circle cx="280" cy="220" r="8"/><circle cx="310" cy="220" r="8"/><circle cx="340" cy="220" r="8"/>
+        <circle cx="370" cy="220" r="8"/><circle cx="400" cy="220" r="8"/><circle cx="430" cy="220" r="8"/>
+        <circle cx="460" cy="220" r="8"/><circle cx="490" cy="220" r="8"/><circle cx="520" cy="220" r="8"/>
+        <circle cx="550" cy="220" r="8"/><circle cx="580" cy="220" r="8"/><circle cx="610" cy="220" r="8"/>
+        <circle cx="640" cy="220" r="8"/><circle cx="670" cy="220" r="8"/><circle cx="700" cy="220" r="8"/>
+        <circle cx="115" cy="250" r="8"/><circle cx="145" cy="250" r="8"/><circle cx="175" cy="250" r="8"/>
+        <circle cx="205" cy="250" r="8"/><circle cx="235" cy="250" r="8"/><circle cx="265" cy="250" r="8"/>
+        <circle cx="295" cy="250" r="8"/><circle cx="325" cy="250" r="8"/><circle cx="355" cy="250" r="8"/>
+        <circle cx="385" cy="250" r="8"/><circle cx="415" cy="250" r="8"/><circle cx="445" cy="250" r="8"/>
+        <circle cx="475" cy="250" r="8"/><circle cx="505" cy="250" r="8"/><circle cx="535" cy="250" r="8"/>
+        <circle cx="565" cy="250" r="8"/><circle cx="595" cy="250" r="8"/><circle cx="625" cy="250" r="8"/>
+        <circle cx="655" cy="250" r="8"/><circle cx="685" cy="250" r="8"/>
+      </g>
+    </svg>
+  </div>
+
+  <p class="big">
+    Imagine every stock is a band playing a concert. The <b>price</b> is how high the band is jumping on stage. The <b>volume</b> is how big the crowd is.
+  </p>
+  <p class="big">
+    A band can jump high in an empty room — but it doesn't really <i>mean</i> much. The crowd is what tells you whether the show is the real deal.
+  </p>
+  <p class="big">
+    These 6 tools are all different ways of <b>watching the crowd</b>.
+  </p>
+  <div class="footer">Audience: 12-year-old · Metaphor: rock concert</div>
+</section>
+
+<!-- ============ SLIDE 2: RVOL ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 2 of 9 · Indicator #1</div>
+  <h2>RVOL — Relative Volume</h2>
+  <p class="subtitle">"Is tonight's crowd <b>bigger than a normal night</b>?"</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The concert idea</h3>
+      <p>The same band plays every Friday. Most Fridays, <b>500 fans</b> show up. Tonight, <b>1,500 fans</b> are lined up around the block.</p>
+      <p>That's <b>3x</b> the usual crowd. Something is going on. Maybe a viral TikTok. Maybe a guest star. Either way — pay attention.</p>
+      <h3>The math</h3>
+      <p>RVOL = today's volume ÷ average of the last 20 days.</p>
+      <table>
+        <tr><th>RVOL</th><th>What it means</th></tr>
+        <tr><td>&gt; 2.0</td><td>🔥 HIGH conviction — packed house</td></tr>
+        <tr><td>1.3 – 2.0</td><td>⚡ ELEVATED — busier than usual</td></tr>
+        <tr><td>&lt; 1.3</td><td>😴 LOW — normal-ish night</td></tr>
+      </table>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 320" width="100%">
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">NORMAL FRIDAY</text>
+        <rect x="40" y="60" width="240" height="50" fill="#21262d" stroke="#30363d"/>
+        <g fill="#4dd0e1">
+          <circle cx="60" cy="85" r="5"/><circle cx="80" cy="85" r="5"/><circle cx="100" cy="85" r="5"/>
+          <circle cx="120" cy="85" r="5"/><circle cx="140" cy="85" r="5"/><circle cx="160" cy="85" r="5"/>
+          <circle cx="180" cy="85" r="5"/><circle cx="200" cy="85" r="5"/>
+        </g>
+        <text x="160" y="138" text-anchor="middle" fill="#8b949e" font-size="11">~500 fans</text>
+
+        <text x="160" y="180" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="bold">TONIGHT — RVOL 3x</text>
+        <rect x="40" y="200" width="240" height="80" fill="#21262d" stroke="#ff6b6b" stroke-width="2"/>
+        <g fill="#ff6b6b">
+          <circle cx="55" cy="220" r="5"/><circle cx="75" cy="220" r="5"/><circle cx="95" cy="220" r="5"/>
+          <circle cx="115" cy="220" r="5"/><circle cx="135" cy="220" r="5"/><circle cx="155" cy="220" r="5"/>
+          <circle cx="175" cy="220" r="5"/><circle cx="195" cy="220" r="5"/><circle cx="215" cy="220" r="5"/>
+          <circle cx="235" cy="220" r="5"/><circle cx="255" cy="220" r="5"/>
+          <circle cx="55" cy="240" r="5"/><circle cx="75" cy="240" r="5"/><circle cx="95" cy="240" r="5"/>
+          <circle cx="115" cy="240" r="5"/><circle cx="135" cy="240" r="5"/><circle cx="155" cy="240" r="5"/>
+          <circle cx="175" cy="240" r="5"/><circle cx="195" cy="240" r="5"/><circle cx="215" cy="240" r="5"/>
+          <circle cx="235" cy="240" r="5"/><circle cx="255" cy="240" r="5"/>
+          <circle cx="55" cy="260" r="5"/><circle cx="75" cy="260" r="5"/><circle cx="95" cy="260" r="5"/>
+          <circle cx="115" cy="260" r="5"/><circle cx="135" cy="260" r="5"/><circle cx="155" cy="260" r="5"/>
+          <circle cx="175" cy="260" r="5"/><circle cx="195" cy="260" r="5"/><circle cx="215" cy="260" r="5"/>
+          <circle cx="235" cy="260" r="5"/><circle cx="255" cy="260" r="5"/>
+        </g>
+        <text x="160" y="305" text-anchor="middle" fill="#8b949e" font-size="11">~1,500 fans</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 <b>Why it matters:</b> Price moves on a quiet day are weak — like a band jumping in an empty venue. Price moves on a high-RVOL day are <b>real</b>.</div>
+</section>
+
+<!-- ============ SLIDE 3: VPVR ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 3 of 9 · Indicator #2</div>
+  <h2>VPVR — Volume Profile (POC / VAH / VAL)</h2>
+  <p class="subtitle">"Which <b>sections of the stadium</b> always fill up?"</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The concert idea</h3>
+      <p>Over a whole tour, you notice fans always crowd into <b>certain rows</b>. Some rows are jam-packed every night (favorites). Some rows are dead empty (nobody likes those seats).</p>
+      <p>VPVR is a side-graph that shows you <b>at which prices fans hung out the most</b> over the last few months.</p>
+      <ul>
+        <li><b>POC</b> = Point of Control — the <i>most packed row</i> ever. Stocks love coming back to this price.</li>
+        <li><b>VAH / VAL</b> = the top and bottom of the "popular zone."</li>
+        <li><b>LVN</b> = an empty row. Prices fly through these because no one is hanging out there.</li>
+      </ul>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 360" width="100%">
+        <text x="160" y="20" text-anchor="middle" fill="#8b949e" font-size="13">STADIUM SEATING — side view</text>
+        <!-- rows with varying width = how packed -->
+        <g>
+          <rect x="120" y="40"  width="40"  height="20" fill="#4dd0e1" opacity="0.4"/>
+          <rect x="120" y="65"  width="70"  height="20" fill="#4dd0e1" opacity="0.5"/>
+          <rect x="120" y="90"  width="110" height="20" fill="#4dd0e1" opacity="0.6"/>
+          <rect x="120" y="115" width="160" height="20" fill="#ffb84d" opacity="0.8"/>
+          <text x="290" y="129" fill="#ffb84d" font-size="12" font-weight="bold">VAH</text>
+          <rect x="120" y="140" width="180" height="20" fill="#ff6b6b" opacity="0.9"/>
+          <text x="290" y="154" fill="#ff6b6b" font-size="12" font-weight="bold">POC</text>
+          <rect x="120" y="165" width="170" height="20" fill="#ffb84d" opacity="0.8"/>
+          <rect x="120" y="190" width="140" height="20" fill="#ffb84d" opacity="0.8"/>
+          <text x="290" y="204" fill="#ffb84d" font-size="12" font-weight="bold">VAL</text>
+          <rect x="120" y="215" width="20"  height="20" fill="#4dd0e1" opacity="0.3"/>
+          <text x="285" y="229" fill="#8b949e" font-size="11">← LVN (empty!)</text>
+          <rect x="120" y="240" width="50"  height="20" fill="#4dd0e1" opacity="0.4"/>
+          <rect x="120" y="265" width="90"  height="20" fill="#4dd0e1" opacity="0.5"/>
+          <rect x="120" y="290" width="60"  height="20" fill="#4dd0e1" opacity="0.4"/>
+        </g>
+        <!-- price axis -->
+        <line x1="120" y1="35" x2="120" y2="315" stroke="#8b949e" stroke-width="1"/>
+        <text x="115" y="45"  text-anchor="end" fill="#8b949e" font-size="10">$110</text>
+        <text x="115" y="155" text-anchor="end" fill="#8b949e" font-size="10">$100</text>
+        <text x="115" y="310" text-anchor="end" fill="#8b949e" font-size="10">$90</text>
+        <text x="160" y="340" text-anchor="middle" fill="#8b949e" font-size="11">← how many fans (volume)</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 <b>Why it matters:</b> Price tends to <b>magnet back to the POC</b> and slow down inside the popular zone. It tends to <b>shoot through LVNs</b> like a hallway nobody's standing in.</div>
+</section>
+
+<!-- ============ SLIDE 4: MFI ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 4 of 9 · Indicator #3</div>
+  <h2>MFI — Money Flow Index</h2>
+  <p class="subtitle">"Are the fans <b>rushing in excited</b> or <b>shuffling out bored</b>?"</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The concert idea</h3>
+      <p>MFI watches <b>two things together</b>:</p>
+      <ul>
+        <li>The band jumping higher (price going up) OR lower (price going down).</li>
+        <li>How big the crowd is on each move.</li>
+      </ul>
+      <p>If the band keeps jumping higher <b>and</b> the crowd keeps growing — fans are pouring in. Score goes up.</p>
+      <p>If the band slumps lower and fans walk out — score goes down.</p>
+      <p>It's a scoreboard from <b>0 to 100</b>.</p>
+      <table>
+        <tr><th>MFI</th><th>Vibe</th></tr>
+        <tr><td>&gt; 80</td><td>🔥 Mosh pit — maybe too crowded, fans will spill out</td></tr>
+        <tr><td>60–80</td><td>😀 Hyped</td></tr>
+        <tr><td>40–60</td><td>😐 Normal</td></tr>
+        <tr><td>20–40</td><td>😬 Thinning</td></tr>
+        <tr><td>&lt; 20</td><td>👻 Ghost town — could be ready for a comeback</td></tr>
+      </table>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 360" width="100%">
+        <!-- gauge -->
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">MFI METER</text>
+        <rect x="60" y="50" width="200" height="260" rx="12" fill="#21262d" stroke="#30363d"/>
+        <!-- zones -->
+        <rect x="70" y="60"  width="180" height="50" fill="#ff6b6b" opacity="0.7"/>
+        <text x="160" y="90" text-anchor="middle" fill="#0e1116" font-size="14" font-weight="bold">80–100 MOSH</text>
+        <rect x="70" y="110" width="180" height="50" fill="#ffb84d" opacity="0.7"/>
+        <text x="160" y="140" text-anchor="middle" fill="#0e1116" font-size="14" font-weight="bold">60–80 HYPED</text>
+        <rect x="70" y="160" width="180" height="50" fill="#7ee787" opacity="0.6"/>
+        <text x="160" y="190" text-anchor="middle" fill="#0e1116" font-size="14" font-weight="bold">40–60 NORMAL</text>
+        <rect x="70" y="210" width="180" height="50" fill="#4dd0e1" opacity="0.6"/>
+        <text x="160" y="240" text-anchor="middle" fill="#0e1116" font-size="14" font-weight="bold">20–40 THINNING</text>
+        <rect x="70" y="260" width="180" height="50" fill="#58a6ff" opacity="0.7"/>
+        <text x="160" y="290" text-anchor="middle" fill="#0e1116" font-size="14" font-weight="bold">0–20 GHOST</text>
+        <!-- pointer -->
+        <polygon points="50,135 65,128 65,142" fill="#fff"/>
+        <text x="20" y="138" fill="#fff" font-size="12">72</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 <b>Why it matters:</b> Extremes are warnings. MFI &gt; 80 means the party is so loud it might pop. MFI &lt; 20 means everyone gave up — that's often when fans start trickling back in.</div>
+</section>
+
+<!-- ============ SLIDE 5: OBV ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 5 of 9 · Indicator #4</div>
+  <h2>OBV — On-Balance Volume</h2>
+  <p class="subtitle">"The <b>running headcount</b> at the door"</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The concert idea</h3>
+      <p>You stand at the venue door with a clicker counter. Every day the band plays:</p>
+      <ul>
+        <li>Band jumped <b>higher</b> than yesterday? → <b>ADD</b> today's crowd to your total.</li>
+        <li>Band jumped <b>lower</b>? → <b>SUBTRACT</b> today's crowd.</li>
+      </ul>
+      <p>Your clicker total is the <b>OBV line</b>. It tells you if fans are <b>net pouring in</b> or <b>net leaving</b> over weeks.</p>
+      <h3>The sneaky signal: divergence</h3>
+      <p>If the band is jumping higher each week, <b>but</b> your clicker is going down… the show looks hot but fans are quietly leaving. That's a <b>warning</b>. The hype isn't real.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 360" width="100%">
+        <text x="160" y="20" text-anchor="middle" fill="#8b949e" font-size="13">PRICE going UP… but OBV going DOWN</text>
+        <!-- price chart -->
+        <text x="20" y="50" fill="#7ee787" font-size="13" font-weight="bold">Price</text>
+        <polyline points="30,150 80,130 130,110 180,90 230,75 280,60"
+                  fill="none" stroke="#7ee787" stroke-width="3"/>
+        <circle cx="280" cy="60" r="5" fill="#7ee787"/>
+        <text x="285" y="64" fill="#7ee787" font-size="11">↑ all-time high</text>
+
+        <!-- divider -->
+        <line x1="20" y1="190" x2="300" y2="190" stroke="#30363d" stroke-dasharray="4"/>
+
+        <!-- OBV chart -->
+        <text x="20" y="220" fill="#ff6b6b" font-size="13" font-weight="bold">OBV (headcount)</text>
+        <polyline points="30,240 80,250 130,265 180,285 230,300 280,320"
+                  fill="none" stroke="#ff6b6b" stroke-width="3"/>
+        <circle cx="280" cy="320" r="5" fill="#ff6b6b"/>
+        <text x="120" y="345" fill="#ff6b6b" font-size="12" font-weight="bold">↓ fans are quietly walking out</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 <b>Why it matters:</b> OBV catches sneaky exits. The band can fake hype, but the clicker doesn't lie.</div>
+</section>
+
+<!-- ============ SLIDE 6: CMF ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 6 of 9 · Indicator #5</div>
+  <h2>CMF — Chaikin Money Flow</h2>
+  <p class="subtitle">"At the end of the night, did the fans leave <b>cheering or grumbling</b>?"</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The concert idea</h3>
+      <p>Every show has a <b>high point</b> (loudest cheer) and a <b>low point</b> (quietest moment). When the show ends, where did the energy settle?</p>
+      <ul>
+        <li>Ended near the <b>peak</b>? Fans loved it → strong positive CMF.</li>
+        <li>Ended near the <b>low</b>? Fans were bored → strong negative CMF.</li>
+      </ul>
+      <p>And it's weighted by crowd size — a packed-house cheer counts more than a half-empty cheer.</p>
+      <p>CMF runs from <b>-1 to +1</b>.</p>
+      <table>
+        <tr><th>CMF</th><th>Vibe</th></tr>
+        <tr><td>&gt; +0.15</td><td>🎉 Encore! Big money is buying</td></tr>
+        <tr><td>0 to +0.15</td><td>🙂 Decent night</td></tr>
+        <tr><td>-0.10 to 0</td><td>😕 Underwhelming</td></tr>
+        <tr><td>&lt; -0.10</td><td>👎 Boos and exits</td></tr>
+      </table>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 320" width="100%">
+        <text x="160" y="20" text-anchor="middle" fill="#8b949e" font-size="13">WHERE DID PRICE CLOSE?</text>
+        <!-- bar high to low -->
+        <rect x="60" y="60" width="40" height="180" fill="#21262d" stroke="#30363d"/>
+        <text x="50" y="55" text-anchor="end" fill="#8b949e" font-size="11">HIGH</text>
+        <text x="50" y="245" text-anchor="end" fill="#8b949e" font-size="11">LOW</text>
+        <!-- close near top = bullish -->
+        <line x1="55" y1="80" x2="105" y2="80" stroke="#7ee787" stroke-width="4"/>
+        <text x="115" y="84" fill="#7ee787" font-size="12">close near peak = CMF positive 🎉</text>
+
+        <rect x="60" y="160" width="40" height="0" fill="none"/>
+
+        <!-- second bar: close near bottom -->
+        <rect x="200" y="60" width="40" height="180" fill="#21262d" stroke="#30363d"/>
+        <text x="190" y="55" text-anchor="end" fill="#8b949e" font-size="11">HIGH</text>
+        <text x="190" y="245" text-anchor="end" fill="#8b949e" font-size="11">LOW</text>
+        <line x1="195" y1="225" x2="245" y2="225" stroke="#ff6b6b" stroke-width="4"/>
+        <text x="160" y="280" text-anchor="middle" fill="#ff6b6b" font-size="12">close near low = CMF negative 👎</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 <b>Why it matters:</b> Even on a busy day, what counts is how fans <i>felt</i> when they left. CMF measures that mood — and big money tends to follow the mood.</div>
+</section>
+
+<!-- ============ SLIDE 7: VROC ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 7 of 9 · Indicator #6</div>
+  <h2>VROC — Volume Rate of Change</h2>
+  <p class="subtitle">"Did the crowd <b>suddenly explode</b> compared to 2 weeks ago?"</p>
+
+  <div class="grid2">
+    <div>
+      <h3>The concert idea</h3>
+      <p>RVOL compared tonight to a normal night. VROC is more dramatic — it compares <b>today's crowd</b> to the crowd from <b>14 days ago</b> and shouts when the change is huge.</p>
+      <p>If two weeks ago you had 500 fans and tonight you have 2,000 → VROC = <b>+300%</b>. That's a <b>climax</b>.</p>
+      <ul>
+        <li><b>Buying climax</b>: huge crowd + band jumping high. Everyone wants in. Often a <i>top</i> — the last fans are rushing in late.</li>
+        <li><b>Selling climax</b>: huge crowd + band crashing. Everyone is panicking out. Often a <i>bottom</i> — the last fans are bailing.</li>
+      </ul>
+      <table>
+        <tr><th>VROC</th><th>What</th></tr>
+        <tr><td>&gt; 200%</td><td>💥 Climax — something is ending</td></tr>
+        <tr><td>100–200%</td><td>⚡ Elevated</td></tr>
+        <tr><td>&lt; 100%</td><td>🙂 Normal</td></tr>
+      </table>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 320" width="100%">
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">VOLUME OVER TIME</text>
+        <line x1="30" y1="280" x2="300" y2="280" stroke="#8b949e"/>
+        <!-- normal bars -->
+        <rect x="40"  y="240" width="14" height="40" fill="#4dd0e1"/>
+        <rect x="60"  y="245" width="14" height="35" fill="#4dd0e1"/>
+        <rect x="80"  y="235" width="14" height="45" fill="#4dd0e1"/>
+        <rect x="100" y="250" width="14" height="30" fill="#4dd0e1"/>
+        <rect x="120" y="238" width="14" height="42" fill="#4dd0e1"/>
+        <rect x="140" y="244" width="14" height="36" fill="#4dd0e1"/>
+        <rect x="160" y="240" width="14" height="40" fill="#4dd0e1"/>
+        <rect x="180" y="242" width="14" height="38" fill="#4dd0e1"/>
+        <rect x="200" y="236" width="14" height="44" fill="#4dd0e1"/>
+        <rect x="220" y="248" width="14" height="32" fill="#4dd0e1"/>
+        <!-- CLIMAX -->
+        <rect x="240" y="80"  width="14" height="200" fill="#ff6b6b"/>
+        <text x="247" y="70" text-anchor="middle" fill="#ff6b6b" font-size="14" font-weight="bold">💥</text>
+        <text x="247" y="305" text-anchor="middle" fill="#ff6b6b" font-size="11">CLIMAX</text>
+        <rect x="260" y="200" width="14" height="80" fill="#4dd0e1"/>
+        <rect x="280" y="220" width="14" height="60" fill="#4dd0e1"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="key">🎯 <b>Why it matters:</b> Climaxes are the moment <b>everybody finally agrees</b> — which is usually right when the trend reverses. The crowd doesn't keep tripling forever.</div>
+</section>
+
+<!-- ============ SLIDE 8: SIDE-BY-SIDE ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 8 of 9</div>
+  <h2>All Six on One Page</h2>
+  <p class="subtitle">Same metaphor, six different questions about the crowd.</p>
+
+  <table>
+    <tr>
+      <th>Tool</th>
+      <th>Crowd question</th>
+      <th>What it's good at</th>
+    </tr>
+    <tr>
+      <td>🎟️ <b>RVOL</b></td>
+      <td>Is tonight busier than a normal show?</td>
+      <td>Telling you a price move is <b>real</b>, not random.</td>
+    </tr>
+    <tr>
+      <td>🏟️ <b>VPVR</b></td>
+      <td>Which seats does the crowd always pick?</td>
+      <td>Finding <b>magnet prices</b> and <b>empty hallways</b>.</td>
+    </tr>
+    <tr>
+      <td>🎚️ <b>MFI</b></td>
+      <td>Are fans rushing in or shuffling out?</td>
+      <td>Spotting <b>too hot</b> (top) or <b>too cold</b> (bottom).</td>
+    </tr>
+    <tr>
+      <td>🚪 <b>OBV</b></td>
+      <td>What does the running door clicker say?</td>
+      <td>Catching <b>quiet exits</b> while price looks fine.</td>
+    </tr>
+    <tr>
+      <td>🎤 <b>CMF</b></td>
+      <td>Did the show end on a cheer or a boo?</td>
+      <td>Measuring the <b>mood</b> big money leaves with.</td>
+    </tr>
+    <tr>
+      <td>💥 <b>VROC</b></td>
+      <td>Did the crowd suddenly explode?</td>
+      <td>Spotting <b>climax moments</b> right before reversals.</td>
+    </tr>
+  </table>
+
+  <div class="key">
+    🧠 <b>The trick:</b> Any one of these alone is a clue. But when <b>several agree at once</b> — big crowd (RVOL), at a magnet price (VPVR), with fans cheering (CMF), and the clicker going up (OBV) — that's a real signal worth acting on.
+  </div>
+</section>
+
+<!-- ============ SLIDE 9: WRAP ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 9 of 9</div>
+  <h2>Why we even care</h2>
+
+  <p class="big">
+    <b>Price</b> tells you <i>what</i> a stock did today.<br>
+    <b>Volume</b> tells you <i>how many people meant it.</i>
+  </p>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 220" width="100%">
+      <!-- empty venue -->
+      <rect x="40" y="40" width="320" height="140" rx="8" fill="#21262d" stroke="#30363d"/>
+      <text x="200" y="35" text-anchor="middle" fill="#8b949e" font-size="13">Price up, crowd empty</text>
+      <text x="200" y="115" text-anchor="middle" fill="#ff6b6b" font-size="28">😶</text>
+      <text x="200" y="160" text-anchor="middle" fill="#8b949e" font-size="12">"Don't trust it."</text>
+
+      <!-- packed venue -->
+      <rect x="440" y="40" width="320" height="140" rx="8" fill="#21262d" stroke="#7ee787" stroke-width="2"/>
+      <text x="600" y="35" text-anchor="middle" fill="#7ee787" font-size="13">Price up, crowd huge</text>
+      <text x="600" y="115" text-anchor="middle" fill="#7ee787" font-size="28">🙌🙌🙌</text>
+      <text x="600" y="160" text-anchor="middle" fill="#8b949e" font-size="12">"Now we're talking."</text>
+    </svg>
+  </div>
+
+  <p class="big">
+    These 6 indicators are six different ways of asking <b>"is the crowd really into this?"</b>  Volume traders trust price moves <i>only</i> when the crowd backs them up.
+  </p>
+
+  <div class="key">
+    🎓 <b>One sentence to remember:</b> A band can jump in an empty room, but the show only counts when the crowd is screaming.
+  </div>
+
+  <div class="footer">End of deck · Open this file in any browser · Built for /Users/herambhathavale/claude-code-folder</div>
+</section>
+
+</div>
+</body>
+</html>

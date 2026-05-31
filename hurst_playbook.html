@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Hurst Playbook — How to Actually Use It</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --card: #161b22;
+    --accent: #58a6ff;
+    --hot: #ff6b6b;
+    --cool: #4dd0e1;
+    --warm: #ffb84d;
+    --good: #7ee787;
+    --purple: #d2a8ff;
+    --text: #e6edf3;
+    --muted: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .deck { max-width: 1000px; margin: 0 auto; padding: 24px; }
+  .slide {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 36px 44px;
+    margin-bottom: 24px;
+    border: 1px solid #222b36;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    page-break-after: always;
+    min-height: 560px;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide-num {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: 42px;
+    margin: 0 0 12px;
+    background: linear-gradient(90deg, #d2a8ff, #7ee787);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  h2 { font-size: 32px; margin: 0 0 6px; color: var(--purple); }
+  h3 { font-size: 20px; margin: 18px 0 8px; color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 18px; margin-bottom: 24px; }
+  .big { font-size: 20px; }
+  .visual { margin: 18px 0; text-align: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 15px;
+  }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #30363d; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .key {
+    background: #1f2733;
+    border-left: 4px solid var(--good);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .danger {
+    background: #2a1a1f;
+    border-left: 4px solid var(--hot);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .insight {
+    background: #1f1a2e;
+    border-left: 4px solid var(--purple);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .footer {
+    margin-top: auto;
+    color: var(--muted);
+    font-size: 13px;
+    padding-top: 18px;
+    border-top: 1px solid #30363d;
+  }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .trend  { background: #1a3320; color: var(--good); font-weight: 600; }
+  .neutral { background: #21262d; color: var(--muted); font-weight: 600; }
+  .revert { background: #2a1a1f; color: var(--hot); font-weight: 600; }
+  td.tier { padding: 12px 14px; text-align: center; }
+  code { background: #21262d; padding: 1px 6px; border-radius: 3px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- ============ SLIDE 1: TITLE / ANSWER ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 1 of 10</div>
+  <h1>The Hurst Playbook</h1>
+  <div class="subtitle">"Should I pull H/D/W Hurst to understand the stock?" — Yes. Here's how to do it right.</div>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 220" width="100%">
+      <!-- 3 stacked TF rows -->
+      <text x="40" y="50"  fill="#8b949e" font-size="13">Weekly</text>
+      <text x="40" y="105" fill="#8b949e" font-size="13">Daily</text>
+      <text x="40" y="160" fill="#8b949e" font-size="13">4-Hour</text>
+
+      <rect x="120" y="30"  width="640" height="35" rx="4" fill="#7ee787" opacity="0.85"/>
+      <text x="440" y="54" text-anchor="middle" fill="#0e1116" font-size="14" font-weight="bold">H = 0.62 — TRENDING (macro regime)</text>
+
+      <rect x="120" y="85"  width="640" height="35" rx="4" fill="#7ee787" opacity="0.85"/>
+      <text x="440" y="109" text-anchor="middle" fill="#0e1116" font-size="14" font-weight="bold">H = 0.59 — TRENDING (swing regime)</text>
+
+      <rect x="120" y="140" width="640" height="35" rx="4" fill="#7ee787" opacity="0.85"/>
+      <text x="440" y="164" text-anchor="middle" fill="#0e1116" font-size="14" font-weight="bold">H = 0.61 — TRENDING (intraday confirm)</text>
+
+      <text x="440" y="205" text-anchor="middle" fill="#7ee787" font-size="14" font-weight="bold">All three agree → high-conviction "trender"</text>
+    </svg>
+  </div>
+
+  <p class="big">
+    A single Hurst reading on a single timeframe is <b>noise</b>. The signal you actually want is whether <b>multiple timeframes agree</b>. That tells you the stock's true regime — and that drives which option strategy fits.
+  </p>
+  <p class="big">
+    This deck is 10 slides on the right way to read it.
+  </p>
+  <div class="footer">Audience: 12-year-old · Builds on the previous Hurst-vs-VolSig deck</div>
+</section>
+
+<!-- ============ SLIDE 2: WHY MULTI-TF ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 2 of 10</div>
+  <h2>Why a Single Number Lies</h2>
+  <p class="subtitle">Stocks behave differently at different scales. Hurst on one timeframe only sees one slice.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>Same stock, different rooms</h3>
+      <p>Think of a venue. The <b>weekly</b> Hurst is the building's overall acoustics — does it amplify long, drawn-out notes? The <b>daily</b> Hurst is how it handles medium-tempo songs. The <b>4-hour</b> Hurst is the snare-drum response.</p>
+      <p>A stock can be a long-term trender (weekly bullish) but jittery intraday (4H reverting). Or stuck in a multi-month range (weekly reverting) but momentum-y on the day chart. Both are <i>real</i> facts about the stock — and both matter for choosing a strategy.</p>
+
+      <h3>The signal isn't H itself</h3>
+      <p>It's <b>cross-timeframe agreement</b>:</p>
+      <ul>
+        <li>All TFs trending → conviction trender</li>
+        <li>All TFs reverting → conviction reverter</li>
+        <li>Mixed → regime transition (caution)</li>
+        <li>All TFs neutral → no Hurst edge</li>
+      </ul>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 360" width="100%">
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">SAME STOCK, 3 LENSES</text>
+
+        <!-- Weekly: smooth trend -->
+        <text x="20" y="60" fill="#d2a8ff" font-size="12" font-weight="bold">Weekly</text>
+        <polyline points="20,90 80,82 140,72 200,60 260,48 300,40" fill="none" stroke="#7ee787" stroke-width="2"/>
+        <text x="300" y="105" text-anchor="end" fill="#7ee787" font-size="11">smooth up = trend</text>
+
+        <!-- Daily: trending but with some wiggles -->
+        <text x="20" y="150" fill="#d2a8ff" font-size="12" font-weight="bold">Daily</text>
+        <polyline points="20,180 50,170 80,178 110,165 140,170 170,150 200,158 230,140 260,148 300,130" fill="none" stroke="#7ee787" stroke-width="2"/>
+        <text x="300" y="195" text-anchor="end" fill="#7ee787" font-size="11">trend with wiggles</text>
+
+        <!-- 4H: choppy -->
+        <text x="20" y="240" fill="#d2a8ff" font-size="12" font-weight="bold">4-Hour</text>
+        <polyline points="20,270 40,260 55,280 75,265 95,285 115,260 135,290 155,270 175,260 195,290 215,265 235,275 255,255 275,285 295,260" fill="none" stroke="#8b949e" stroke-width="2"/>
+        <text x="300" y="305" text-anchor="end" fill="#8b949e" font-size="11">choppy = neutral / mild revert</text>
+
+        <text x="160" y="345" text-anchor="middle" fill="#ffb84d" font-size="13" font-weight="bold">Mixed — careful which TF you trust</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="insight">
+    🧠 <b>The principle:</b> Hurst is a <i>scale-dependent</i> measurement. A stock can be honest about trending at one scale and honest about mean-reverting at another. Don't average them — read them as separate facts.
+  </div>
+</section>
+
+<!-- ============ SLIDE 3: WHICH TF FOR WHAT ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 3 of 10</div>
+  <h2>Which Timeframe for Which Job</h2>
+  <p class="subtitle">Each TF answers a different question. Pick the right one for your trade horizon.</p>
+
+  <table>
+    <tr>
+      <th>Timeframe</th>
+      <th>What it captures</th>
+      <th>Trade horizon it informs</th>
+      <th>Refresh cadence</th>
+    </tr>
+    <tr>
+      <td><b>Weekly</b></td>
+      <td>Multi-year regime — is this fundamentally a trender or a reverter?</td>
+      <td>LEAPS (1–2 year holds), long-term positioning</td>
+      <td>Once a month</td>
+    </tr>
+    <tr>
+      <td><b>Daily</b> ⭐</td>
+      <td>Swing-trade regime (~weeks to months). The <b>workhorse</b> for option-strategy selection.</td>
+      <td>30–90 day option spreads (BPS, iron condor)</td>
+      <td>Once a week</td>
+    </tr>
+    <tr>
+      <td><b>4-Hour</b></td>
+      <td>Intraday-to-swing bridge. Confirms or contradicts the daily.</td>
+      <td>Entry timing for swing trades; 0DTE / 1DTE day-trades</td>
+      <td>Daily or twice a week</td>
+    </tr>
+    <tr>
+      <td><b>2-Hour / 1-Hour</b></td>
+      <td>Pure intraday. Noisy on a length-1024 setting (covers only ~340 days).</td>
+      <td>Day-trading entries</td>
+      <td>Daily, intraday-only</td>
+    </tr>
+  </table>
+
+  <div class="grid2" style="margin-top: 18px;">
+    <div>
+      <h3>The recommended stack for your workflow</h3>
+      <p>Given that the volume scanner and BPS template target <b>30–60 day expirations</b>, the right Hurst stack is:</p>
+      <ul>
+        <li><b>Weekly</b> — sanity check (skip the stock if weekly &lt; 0.45 and you're shopping for BPS)</li>
+        <li><b>Daily</b> ⭐ — primary read</li>
+        <li><b>4H</b> — entry-timing confirm</li>
+      </ul>
+      <p>2H is optional and only matters if you're day-trading.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 240" width="100%">
+        <!-- pyramid of importance -->
+        <polygon points="60,200 260,200 230,140 90,140" fill="#1f1a2e" stroke="#d2a8ff" stroke-width="2"/>
+        <polygon points="90,140 230,140 210,90 110,90" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+        <polygon points="110,90 210,90 195,50 125,50" fill="#0f2418" stroke="#7ee787" stroke-width="2"/>
+
+        <text x="160" y="178" text-anchor="middle" fill="#d2a8ff" font-size="13" font-weight="bold">Weekly</text>
+        <text x="160" y="194" text-anchor="middle" fill="#8b949e" font-size="11">macro sanity check</text>
+
+        <text x="160" y="118" text-anchor="middle" fill="#58a6ff" font-size="14" font-weight="bold">Daily ⭐</text>
+        <text x="160" y="134" text-anchor="middle" fill="#8b949e" font-size="11">primary read</text>
+
+        <text x="160" y="74" text-anchor="middle" fill="#7ee787" font-size="13" font-weight="bold">4H</text>
+        <text x="160" y="88" text-anchor="middle" fill="#8b949e" font-size="11">entry timing</text>
+
+        <text x="160" y="225" text-anchor="middle" fill="#8b949e" font-size="11">For 30–60d option strategies</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 4: AGREEMENT CLASSIFIER ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 4 of 10</div>
+  <h2>The Agreement Classifier</h2>
+  <p class="subtitle">Once you have W/D/4H values, classify the stock with one of five labels.</p>
+
+  <table>
+    <tr><th>W</th><th>D</th><th>4H</th><th>Label</th><th>Strategy family</th></tr>
+    <tr>
+      <td class="trend tier">🟢</td><td class="trend tier">🟢</td><td class="trend tier">🟢</td>
+      <td><b>All-TF Trender</b></td>
+      <td>BPS, BCS, directional debit spreads. <b>Highest conviction.</b></td>
+    </tr>
+    <tr>
+      <td class="trend tier">🟢</td><td class="trend tier">🟢</td><td class="neutral tier">⚪</td>
+      <td><b>Swing Trender</b></td>
+      <td>BPS with shorter expiration. 4H disagreement = noisier entry.</td>
+    </tr>
+    <tr>
+      <td class="neutral tier">⚪</td><td class="trend tier">🟢</td><td class="trend tier">🟢</td>
+      <td><b>Intraday Trender</b></td>
+      <td>Day-trade momentum / 0DTE directional. Weekly says don't hold long.</td>
+    </tr>
+    <tr>
+      <td class="neutral tier">⚪</td><td class="neutral tier">⚪</td><td class="neutral tier">⚪</td>
+      <td><b>Random Walk</b></td>
+      <td>No Hurst edge. Use other tools or skip entirely.</td>
+    </tr>
+    <tr>
+      <td class="revert tier">🔴</td><td class="revert tier">🔴</td><td class="revert tier">🔴</td>
+      <td><b>All-TF Reverter</b></td>
+      <td>Iron condor, short strangle, range trades. <b>Best premium-selling candidates.</b></td>
+    </tr>
+    <tr>
+      <td class="trend tier">🟢</td><td class="revert tier">🔴</td><td class="neutral tier">⚪</td>
+      <td><b>Regime Transition</b></td>
+      <td>⚠️ Mismatched. Wait — something is changing. Re-check next week.</td>
+    </tr>
+  </table>
+
+  <div class="insight">
+    🧠 <b>The single-most useful read:</b> all three agree or not. When they do, you have a high-conviction regime call. When they don't, the stock is in transition — and transitions are when most option strategies blow up.
+  </div>
+</section>
+
+<!-- ============ SLIDE 5: REAL EXAMPLES ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 5 of 10</div>
+  <h2>Your Watchlist — Real Examples</h2>
+  <p class="subtitle">From your <code>Hurst_Analysis_20260516_2211.md</code> snapshot.</p>
+
+  <table>
+    <tr><th>Ticker</th><th>2H</th><th>4H</th><th>Daily</th><th>Label</th><th>What to do</th></tr>
+    <tr>
+      <td><b>MU</b></td>
+      <td class="trend tier">0.624 🟢</td>
+      <td class="trend tier">0.627 🟢</td>
+      <td class="neutral tier">0.563 ⚪</td>
+      <td>Swing Trender</td>
+      <td>BPS candidate (Vol Sig confirms entry)</td>
+    </tr>
+    <tr>
+      <td><b>UNH</b></td>
+      <td class="trend tier">0.622 🟢</td>
+      <td class="trend tier">0.643 🟢</td>
+      <td class="neutral tier">0.499 ⚪</td>
+      <td>Intraday Trender</td>
+      <td>Day-trade only. RSI 77 = extreme — fade short-term.</td>
+    </tr>
+    <tr>
+      <td><b>VRTX</b></td>
+      <td class="revert tier">0.435 🔴</td>
+      <td class="neutral tier">0.465 ⚪</td>
+      <td class="revert tier">0.433 🔴</td>
+      <td>All-TF Reverter</td>
+      <td><b>Iron condor / short strangle.</b> Never BPS here.</td>
+    </tr>
+    <tr>
+      <td><b>NVDA</b></td>
+      <td class="neutral tier">0.525 ⚪</td>
+      <td class="neutral tier">0.516 ⚪</td>
+      <td class="trend tier">0.594 🟢</td>
+      <td>Regime Transition?</td>
+      <td>Daily trends but intraday is chop. Swing entries only, smaller size.</td>
+    </tr>
+    <tr>
+      <td><b>PFE</b></td>
+      <td class="neutral tier">0.480 ⚪</td>
+      <td class="neutral tier">0.470 ⚪</td>
+      <td class="neutral tier">0.513 ⚪</td>
+      <td>Random Walk</td>
+      <td>No Hurst edge. Skip or use other tools (RSI extreme).</td>
+    </tr>
+    <tr>
+      <td><b>UBER</b></td>
+      <td class="neutral tier">0.474 ⚪</td>
+      <td class="revert tier">0.417 🔴</td>
+      <td class="neutral tier">0.487 ⚪</td>
+      <td>Mild Reverter</td>
+      <td>Iron condor candidate intraday only. Not statistically clean.</td>
+    </tr>
+  </table>
+
+  <div class="key">
+    🎯 <b>Notice:</b> VRTX is the clean iron-condor candidate. MU is the clean BPS candidate. UNH says "trade today, don't hold." Same data your report flagged — the labels just make the strategy choice mechanical.
+  </div>
+</section>
+
+<!-- ============ SLIDE 6: WORKFLOW ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 6 of 10</div>
+  <h2>The Weekly Hurst Refresh</h2>
+  <p class="subtitle">Hurst is slow. Treat it like a weekly chore, not a daily one.</p>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 320" width="100%">
+      <!-- Step 1 -->
+      <rect x="20" y="30" width="170" height="80" rx="8" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+      <text x="105" y="58" text-anchor="middle" fill="#58a6ff" font-size="13" font-weight="bold">MONDAY AM</text>
+      <text x="105" y="78" text-anchor="middle" fill="#e6edf3" font-size="12">Pull W/D/4H Hurst</text>
+      <text x="105" y="96" text-anchor="middle" fill="#8b949e" font-size="11">for full watchlist</text>
+
+      <path d="M190,70 L220,70" stroke="#8b949e" stroke-width="2" marker-end="url(#arr)"/>
+
+      <!-- Step 2 -->
+      <rect x="220" y="30" width="170" height="80" rx="8" fill="#1f1a2e" stroke="#d2a8ff" stroke-width="2"/>
+      <text x="305" y="58" text-anchor="middle" fill="#d2a8ff" font-size="13" font-weight="bold">CLASSIFY</text>
+      <text x="305" y="78" text-anchor="middle" fill="#e6edf3" font-size="12">Apply 5 labels</text>
+      <text x="305" y="96" text-anchor="middle" fill="#8b949e" font-size="11">(slide 4)</text>
+
+      <path d="M390,70 L420,70" stroke="#8b949e" stroke-width="2" marker-end="url(#arr)"/>
+
+      <!-- Step 3 -->
+      <rect x="420" y="30" width="170" height="80" rx="8" fill="#21262d" stroke="#7ee787" stroke-width="2"/>
+      <text x="505" y="58" text-anchor="middle" fill="#7ee787" font-size="13" font-weight="bold">BUCKET</text>
+      <text x="505" y="78" text-anchor="middle" fill="#e6edf3" font-size="12">Trender / Reverter</text>
+      <text x="505" y="96" text-anchor="middle" fill="#8b949e" font-size="11">/ Random / Skip</text>
+
+      <!-- Step 4 (parallel paths) -->
+      <path d="M505,110 L505,135 L160,135 L160,170" stroke="#7ee787" stroke-width="2" marker-end="url(#arr)"/>
+      <path d="M505,110 L505,170" stroke="#ff6b6b" stroke-width="2" marker-end="url(#arr)"/>
+      <path d="M505,110 L505,135 L640,135 L640,170" stroke="#8b949e" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="60" y="170" width="200" height="80" rx="8" fill="#0f2418" stroke="#7ee787" stroke-width="2"/>
+      <text x="160" y="198" text-anchor="middle" fill="#7ee787" font-size="13" font-weight="bold">Trender bucket</text>
+      <text x="160" y="218" text-anchor="middle" fill="#e6edf3" font-size="12">→ run Vol Sig scanner</text>
+      <text x="160" y="236" text-anchor="middle" fill="#8b949e" font-size="11">→ BPS on STRONG/MOD</text>
+
+      <rect x="400" y="170" width="200" height="80" rx="8" fill="#241318" stroke="#ff6b6b" stroke-width="2"/>
+      <text x="500" y="198" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="bold">Reverter bucket</text>
+      <text x="500" y="218" text-anchor="middle" fill="#e6edf3" font-size="12">→ check IV rank</text>
+      <text x="500" y="236" text-anchor="middle" fill="#8b949e" font-size="11">→ iron condor when IV rich</text>
+
+      <rect x="640" y="170" width="140" height="80" rx="8" fill="#21262d" stroke="#8b949e" stroke-width="2"/>
+      <text x="710" y="198" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="bold">Random / Transit</text>
+      <text x="710" y="220" text-anchor="middle" fill="#8b949e" font-size="11">→ skip this week</text>
+
+      <!-- Step 5 footer -->
+      <rect x="200" y="275" width="400" height="35" rx="6" fill="#1f2733" stroke="#7ee787" stroke-width="1"/>
+      <text x="400" y="298" text-anchor="middle" fill="#7ee787" font-size="12" font-weight="bold">Repeat next Monday. Hurst only shifts on big regime changes.</text>
+
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="key">
+    🎯 <b>The key insight:</b> Don't re-pull Hurst every day. The number barely moves. Pull it weekly, cache the labels, and let Vol Sig do the daily heavy lifting on the trender bucket.
+  </div>
+</section>
+
+<!-- ============ SLIDE 7: PAIRING WITH OTHER TOOLS ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 7 of 10</div>
+  <h2>What to Pair Hurst With</h2>
+  <p class="subtitle">Hurst is a filter, not a trigger. It needs a partner that handles timing.</p>
+
+  <table>
+    <tr><th>Pairing</th><th>What Hurst adds</th><th>What the partner adds</th><th>Use case</th></tr>
+    <tr>
+      <td><b>Hurst + Vol Sig</b></td>
+      <td>Confirms BPS regime fit (skip reverters)</td>
+      <td>Entry timing within the trend</td>
+      <td>30–60d bull put spreads ⭐</td>
+    </tr>
+    <tr>
+      <td><b>Hurst + RSI</b></td>
+      <td>Tells you whether to fade or follow the RSI extreme</td>
+      <td>Identifies the extreme</td>
+      <td>Reverter + RSI &gt; 70 = fade. Trender + RSI &lt; 30 = buy the dip.</td>
+    </tr>
+    <tr>
+      <td><b>Hurst + IV Rank</b></td>
+      <td>Confirms reverter regime for premium-selling</td>
+      <td>Confirms premium is rich enough to sell</td>
+      <td>Iron condor on H &lt; 0.45 + IVR &gt; 50</td>
+    </tr>
+    <tr>
+      <td><b>Hurst + ATR / realized vol</b></td>
+      <td>Tells you which kind of vol you're trading</td>
+      <td>Sizes the trade</td>
+      <td>High ATR + reverter = bigger condor width</td>
+    </tr>
+    <tr>
+      <td><b>Hurst + earnings calendar</b></td>
+      <td>Says nothing about events</td>
+      <td>Flags the binary event</td>
+      <td>Skip Hurst-derived setups within earnings window — Hurst can't see it.</td>
+    </tr>
+  </table>
+
+  <div class="insight">
+    🧠 <b>Why Hurst alone is useless for entry:</b> by design, Hurst smooths over 1024 bars. It can't tell you whether <i>this</i> bar is a good entry. It only tells you what kind of bar to look for entries on. <b>The pairing is mandatory.</b>
+  </div>
+</section>
+
+<!-- ============ SLIDE 8: PITFALLS ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 8 of 10</div>
+  <h2>Common Mistakes to Avoid</h2>
+  <p class="subtitle">Where the Hurst exponent will burn you if you misuse it.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>1. Using it on the wrong instruments</h3>
+      <p><b>Skip Hurst on:</b></p>
+      <ul>
+        <li><b>Leveraged ETFs</b> (TQQQ, SQQQ, SOXL, etc.) — daily rebalancing breaks the statistical assumptions.</li>
+        <li><b>Penny / illiquid names</b> — gaps and zero-volume bars wreck the calculation.</li>
+        <li><b>Forex / commodities</b> if your length doesn't match the market's natural cycle.</li>
+      </ul>
+      <p style="color:var(--muted)">Your existing watchlist exclusion (TQQQ/SQQQ/SPRY/etc.) is exactly the right policy.</p>
+
+      <h3>2. Treating it as an entry signal</h3>
+      <p>Hurst tells you the <b>flavor of the regime</b>, not the moment. Buying just because H jumped above 0.58 is the same mistake as buying just because RSI crossed 30.</p>
+    </div>
+    <div>
+      <h3>3. Single-TF reading</h3>
+      <p>One number can lie. Always confirm with at least one other TF.</p>
+
+      <h3>4. Re-pulling too often</h3>
+      <p>Hurst on length 1024 needs ~5+ bars of new data to meaningfully shift. Refreshing intraday wastes API calls and produces no new info.</p>
+
+      <h3>5. Ignoring transitions</h3>
+      <p>If a stock was a 3-TF trender last month and now reads mixed, that's a <b>signal</b>, not noise. Regime is changing. Reduce position size; close existing directional trades early.</p>
+
+      <h3>6. Trusting Hurst through earnings</h3>
+      <p>Earnings overrides regime. A reverter can break out 20% on a beat. A trender can collapse on a miss. Hurst sees neither.</p>
+    </div>
+  </div>
+
+  <div class="danger">⚠️ <b>The one big sin:</b> Using Hurst as the only input. It's a slow, coarse filter — never the trigger. Pair it with a timing tool (Vol Sig, RSI, IV rank) or don't use it.</div>
+</section>
+
+<!-- ============ SLIDE 9: THE 5-MINUTE ROUTINE ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 9 of 10</div>
+  <h2>The 5-Minute Monday Routine</h2>
+  <p class="subtitle">Concrete steps you can do every week to keep your Hurst labels fresh.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>Step-by-step</h3>
+      <ol>
+        <li><b>Pick TFs.</b> Default: Weekly, Daily, 4H. (Skip Weekly only if the script can't handle 1024 weekly bars — that's ~20 years.)</li>
+        <li><b>Pull HurstSmooth</b> from QuantNomad indicator on each TF for every ticker in <code>tools/watchlist.txt</code>.</li>
+        <li><b>Color each:</b> 🟢 if &gt; 0.58, 🔴 if &lt; 0.45, ⚪ otherwise.</li>
+        <li><b>Assign one of 5 labels</b> per slide 4 (or 6 if you want the transition state).</li>
+        <li><b>Sort the watchlist</b> into Trender / Reverter / Random buckets.</li>
+        <li><b>Save the labels</b> to a cache file (e.g., <code>tools/hurst_labels.json</code>) so the rest of the week's scans can read them.</li>
+        <li><b>Diff against last week.</b> Tickers that changed bucket are the most important ones to investigate manually.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>One automation idea</h3>
+      <p>A small companion script <code>tools/hurst_classifier.py</code> would:</p>
+      <ul>
+        <li>Read the watchlist</li>
+        <li>For each ticker: pull daily bars from Alpha Vantage, compute Hurst via R/S analysis</li>
+        <li>Output a labels JSON the existing scanner can consume</li>
+        <li>Pre-filter Vol Sig: only run the 6-indicator score on tickers labeled Trender or Swing Trender</li>
+        <li>Flag the Reverter bucket separately for the iron-condor scanner from the earlier deck</li>
+      </ul>
+      <p>That closes the loop: Hurst becomes the gate, Vol Sig becomes the trigger, and the two scanners share infrastructure but produce two distinct reports.</p>
+    </div>
+  </div>
+
+  <div class="key">
+    🎯 <b>Why this matters:</b> the labels rarely change. Most weeks the diff is empty. But when a ticker flips bucket — that's exactly when your current strategy on it is most at risk. The routine catches the flip before it costs you.
+  </div>
+</section>
+
+<!-- ============ SLIDE 10: ONE-LINER ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 10 of 10</div>
+  <h2>The One Sentence</h2>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 280" width="100%">
+      <!-- 3 TF rows agreeing -->
+      <text x="40" y="60"  fill="#8b949e" font-size="13">Weekly</text>
+      <text x="40" y="110" fill="#8b949e" font-size="13">Daily</text>
+      <text x="40" y="160" fill="#8b949e" font-size="13">4-Hour</text>
+
+      <rect x="120" y="40"  width="180" height="35" rx="4" fill="#7ee787" opacity="0.85"/>
+      <text x="210" y="63" text-anchor="middle" fill="#0e1116" font-size="13" font-weight="bold">TRENDER</text>
+
+      <rect x="120" y="90"  width="180" height="35" rx="4" fill="#7ee787" opacity="0.85"/>
+      <text x="210" y="113" text-anchor="middle" fill="#0e1116" font-size="13" font-weight="bold">TRENDER</text>
+
+      <rect x="120" y="140" width="180" height="35" rx="4" fill="#7ee787" opacity="0.85"/>
+      <text x="210" y="163" text-anchor="middle" fill="#0e1116" font-size="13" font-weight="bold">TRENDER</text>
+
+      <text x="350" y="115" text-anchor="middle" fill="#7ee787" font-size="40">→</text>
+
+      <rect x="400" y="60" width="360" height="120" rx="8" fill="#1a3320" stroke="#7ee787" stroke-width="2"/>
+      <text x="580" y="100" text-anchor="middle" fill="#7ee787" font-size="16" font-weight="bold">BPS family</text>
+      <text x="580" y="125" text-anchor="middle" fill="#e6edf3" font-size="13">(let Vol Sig pick the entry)</text>
+      <text x="580" y="155" text-anchor="middle" fill="#8b949e" font-size="12">Now you have a real edge.</text>
+
+      <!-- All three agree label -->
+      <text x="400" y="230" text-anchor="middle" fill="#8b949e" font-size="13">Three timeframes agreeing on the regime → high-conviction strategy family.</text>
+      <text x="400" y="250" text-anchor="middle" fill="#8b949e" font-size="13">Disagreement is itself a signal — wait, the stock is changing.</text>
+    </svg>
+  </div>
+
+  <p class="big" style="text-align: center; margin-top: 18px;">
+    Pull <b>Weekly, Daily, and 4H</b> Hurst once a week.<br>
+    Label each ticker by how many timeframes agree.<br>
+    Match the label to a strategy family. Let Vol Sig (or RSI, or IV rank) handle the entry timing.
+  </p>
+
+  <div class="key" style="text-align: center; font-size: 18px; margin-top: 18px;">
+    🎓 <b>Hurst is a weekly classifier of stocks, not a daily timer of trades. Use it to decide which game to play, and trust other tools to play it.</b>
+  </div>
+
+  <div class="footer">End of deck · Companions: volume_indicators_explained.html, alert_system_explained.html, hurst_vs_volsig_explained.html</div>
+</section>
+
+</div>
+</body>
+</html>

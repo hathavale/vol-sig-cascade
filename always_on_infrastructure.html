@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Running the Setup 24/7 — Hardware & Cloud Options</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --card: #161b22;
+    --accent: #58a6ff;
+    --hot: #ff6b6b;
+    --cool: #4dd0e1;
+    --warm: #ffb84d;
+    --good: #7ee787;
+    --purple: #d2a8ff;
+    --text: #e6edf3;
+    --muted: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .deck { max-width: 1000px; margin: 0 auto; padding: 24px; }
+  .slide {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 36px 44px;
+    margin-bottom: 24px;
+    border: 1px solid #222b36;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    page-break-after: always;
+    min-height: 560px;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide-num {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: 42px;
+    margin: 0 0 12px;
+    background: linear-gradient(90deg, #58a6ff, #ffb84d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  h2 { font-size: 32px; margin: 0 0 6px; color: var(--accent); }
+  h3 { font-size: 20px; margin: 18px 0 8px; color: var(--warm); }
+  .subtitle { color: var(--muted); font-size: 18px; margin-bottom: 24px; }
+  .big { font-size: 20px; }
+  .visual { margin: 18px 0; text-align: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #30363d; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .key {
+    background: #1f2733;
+    border-left: 4px solid var(--good);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .danger {
+    background: #2a1a1f;
+    border-left: 4px solid var(--hot);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .insight {
+    background: #1f1a2e;
+    border-left: 4px solid var(--purple);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .recommended {
+    background: #0f2418;
+    border: 2px solid var(--good);
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 12px;
+  }
+  .footer {
+    margin-top: auto;
+    color: var(--muted);
+    font-size: 13px;
+    padding-top: 18px;
+    border-top: 1px solid #30363d;
+  }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .good   { color: var(--good); font-weight: 600; }
+  .bad    { color: var(--hot); font-weight: 600; }
+  .meh    { color: var(--warm); font-weight: 600; }
+  code { background: #21262d; padding: 1px 6px; border-radius: 3px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- ============ SLIDE 1: TITLE ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 1 of 9</div>
+  <h1>Running This Setup 24/7</h1>
+  <div class="subtitle">Short answer: not Arduino. Yes cloud — but probably <i>simpler</i> than you think.</div>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 220" width="100%">
+      <!-- Arduino - X -->
+      <rect x="40" y="40" width="220" height="140" rx="10" fill="#241318" stroke="#ff6b6b" stroke-width="2"/>
+      <text x="150" y="72" text-anchor="middle" fill="#ff6b6b" font-size="16" font-weight="bold">ARDUINO</text>
+      <text x="150" y="118" text-anchor="middle" fill="#ff6b6b" font-size="48">✕</text>
+      <text x="150" y="160" text-anchor="middle" fill="#8b949e" font-size="12">Can't run Python.</text>
+
+      <!-- Raspberry Pi - yes-ish -->
+      <rect x="290" y="40" width="220" height="140" rx="10" fill="#2d2a18" stroke="#ffb84d" stroke-width="2"/>
+      <text x="400" y="72" text-anchor="middle" fill="#ffb84d" font-size="16" font-weight="bold">RASPBERRY PI</text>
+      <text x="400" y="118" text-anchor="middle" fill="#ffb84d" font-size="48">~</text>
+      <text x="400" y="160" text-anchor="middle" fill="#8b949e" font-size="12">Works for scanner. Not TV.</text>
+
+      <!-- Cloud - yes -->
+      <rect x="540" y="40" width="220" height="140" rx="10" fill="#0f2418" stroke="#7ee787" stroke-width="2"/>
+      <text x="650" y="72" text-anchor="middle" fill="#7ee787" font-size="16" font-weight="bold">CLOUD VM / CI</text>
+      <text x="650" y="118" text-anchor="middle" fill="#7ee787" font-size="48">✓</text>
+      <text x="650" y="160" text-anchor="middle" fill="#8b949e" font-size="12">$0–6/mo. The right call.</text>
+    </svg>
+  </div>
+
+  <p class="big">
+    Arduino is a non-starter — it's a microcontroller (kilobytes of RAM, no operating system, no Python). The real question is whether you want a <b>physical box at home</b> or a <b>cloud machine</b> — and which parts of your stack actually need to run 24/7.
+  </p>
+
+  <div class="footer">Audience: 12-year-old · Practical infrastructure planning</div>
+</section>
+
+<!-- ============ SLIDE 2: WHAT NEEDS 24/7 ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 2 of 9</div>
+  <h2>Split Your Stack First</h2>
+  <p class="subtitle">Not everything needs to run all the time. Once you separate, the answer gets cheap.</p>
+
+  <table>
+    <tr>
+      <th>Component</th>
+      <th>Needs 24/7?</th>
+      <th>Why</th>
+    </tr>
+    <tr>
+      <td><b>vol_sig_scanner.py</b> (the daily Python scanner)</td>
+      <td class="good">YES — scheduled</td>
+      <td>Needs to run after market close each day, regardless of whether your laptop is on. This is the only piece that requires an always-on host.</td>
+    </tr>
+    <tr>
+      <td><b>Alpha Vantage API calls</b></td>
+      <td class="good">YES — when the scanner runs</td>
+      <td>HTTPS calls. Any always-on internet-connected machine can do this.</td>
+    </tr>
+    <tr>
+      <td><b>Obsidian vault (output destination)</b></td>
+      <td class="meh">Sort of</td>
+      <td>The file needs to land somewhere your phone/laptop can read later. iCloud Drive, Dropbox, GitHub all work as sync mediums.</td>
+    </tr>
+    <tr>
+      <td><b>TradingView Desktop</b></td>
+      <td class="bad">NO — interactive only</td>
+      <td>Only matters when you're looking at charts. It's a GUI app. Skip on the server.</td>
+    </tr>
+    <tr>
+      <td><b>tradingview-mcp Node server</b></td>
+      <td class="bad">NO — interactive only</td>
+      <td>Only useful when Claude is actively driving TV. Runs on your laptop when you sit down.</td>
+    </tr>
+    <tr>
+      <td><b>Claude Code CLI</b></td>
+      <td class="bad">NO — interactive</td>
+      <td>You only invoke it when you're working. No need for it on the always-on box.</td>
+    </tr>
+    <tr>
+      <td><b>Pine indicator on chart</b></td>
+      <td class="bad">NO</td>
+      <td>Lives in TradingView's cloud. Always there when you log in. Nothing on your machine needs to do anything.</td>
+    </tr>
+  </table>
+
+  <div class="key">
+    🎯 <b>The realization:</b> only <b>one Python script and an Alpha Vantage call</b> need 24/7 hosting. That's a tiny job — any $5/month box can do it. You don't need to replicate your whole laptop.
+  </div>
+</section>
+
+<!-- ============ SLIDE 3: ARDUINO ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 3 of 9</div>
+  <h2>Why Arduino Isn't It</h2>
+  <p class="subtitle">A quick education to head off a common confusion.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>What an Arduino actually is</h3>
+      <p>Arduinos are <b>microcontrollers</b>. They live a different life than computers:</p>
+      <ul>
+        <li><b>RAM:</b> 2 KB to 256 KB (yes, kilobytes — not megabytes)</li>
+        <li><b>Storage:</b> 32 KB of flash for code</li>
+        <li><b>OS:</b> none — your code <i>is</i> the OS</li>
+        <li><b>Language:</b> C / C++</li>
+        <li><b>Best at:</b> reading sensors, blinking LEDs, talking to one device over serial</li>
+      </ul>
+      <p>Compare to what the scanner needs: Python 3.12, the <code>requests</code> library, JSON/CSV parsing, ~100 MB of dependencies. That's a 50-million-times mismatch in capacity.</p>
+    </div>
+    <div>
+      <h3>What you actually want</h3>
+      <p>If you like the "small box in a drawer" idea, you don't want Arduino — you want a <b>single-board computer</b>:</p>
+      <ul>
+        <li><b>Raspberry Pi 4 / 5</b> — runs full Linux + Python, ~$55–80</li>
+        <li><b>Pi Zero 2 W</b> — even smaller and ~$15, works for this load</li>
+        <li><b>Beelink mini PC</b> — x86 Linux, ~$150, more power than you need</li>
+      </ul>
+      <p>These are tiny computers, not microcontrollers. They boot Linux, run cron, run Python — same world as your laptop, just smaller.</p>
+    </div>
+  </div>
+
+  <div class="danger">
+    ⚠️ <b>If anyone tells you "run it on ESP32" or similar:</b> those are slightly beefier microcontrollers (~512 KB RAM) — still not Python-capable in the way you need. There is "MicroPython" for them but it's a stripped subset; <code>requests</code>, <code>pandas</code>, and AV's response sizes won't fit.
+  </div>
+</section>
+
+<!-- ============ SLIDE 4: THE THREE REAL OPTIONS ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 4 of 9</div>
+  <h2>The Three Real Options</h2>
+  <p class="subtitle">A box at home, a cloud VM, or a free CI service. All three work.</p>
+
+  <table>
+    <tr>
+      <th></th>
+      <th>🥧 Raspberry Pi 4</th>
+      <th>☁️ Cloud Linux VM</th>
+      <th>⚙️ GitHub Actions</th>
+    </tr>
+    <tr>
+      <td><b>Cost</b></td>
+      <td>$55–80 one-time + ~$10/yr power</td>
+      <td>$4–6 / month</td>
+      <td>$0 (free tier covers this easily)</td>
+    </tr>
+    <tr>
+      <td><b>Setup time</b></td>
+      <td>~1 hour (OS install + scripts)</td>
+      <td>~20 minutes</td>
+      <td>~10 minutes</td>
+    </tr>
+    <tr>
+      <td><b>Reliability</b></td>
+      <td>You manage power, internet, SD card wear</td>
+      <td>Provider handles uptime — 99.9%+</td>
+      <td>GitHub's infra — extremely reliable</td>
+    </tr>
+    <tr>
+      <td><b>Maintenance</b></td>
+      <td>Manual OS updates, occasional reboots</td>
+      <td>Manual <code>apt upgrade</code> monthly</td>
+      <td>~zero</td>
+    </tr>
+    <tr>
+      <td><b>Always reachable from anywhere?</b></td>
+      <td>Not by default (needs Tailscale / port forward)</td>
+      <td>Yes — SSH from anywhere</td>
+      <td>N/A (it's serverless)</td>
+    </tr>
+    <tr>
+      <td><b>Can run TV Desktop?</b></td>
+      <td>No (ARM Linux, no Electron build)</td>
+      <td>No (no display)</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><b>Right when…</b></td>
+      <td>You like hardware tinkering and have it sitting around</td>
+      <td>You want it bulletproof and accessible</td>
+      <td><b>You just want it to work and forget</b></td>
+    </tr>
+  </table>
+
+  <div class="insight">
+    🧠 <b>None of these run TradingView Desktop or Claude Code interactively.</b> That's fine — those parts stay on your laptop. The always-on box only runs the scheduled Python scanner. That's a key simplification.
+  </div>
+</section>
+
+<!-- ============ SLIDE 5: GITHUB ACTIONS — THE SURPRISE WINNER ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 5 of 9</div>
+  <h2>The Surprise Winner: GitHub Actions</h2>
+  <p class="subtitle">A free CI service that already does scheduled jobs. No server to maintain.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>How it works</h3>
+      <ol>
+        <li>Put <code>vol_sig_scanner.py</code> + <code>watchlist.txt</code> in a GitHub repo (private is fine).</li>
+        <li>Add a workflow file <code>.github/workflows/scan.yml</code> with a cron schedule.</li>
+        <li>Store your Alpha Vantage API key as a GitHub <b>repo secret</b>.</li>
+        <li>GitHub spins up a fresh Ubuntu VM at the scheduled time, runs your scanner, then tears it down.</li>
+        <li>The scanner commits the Markdown output back to the repo (or pushes to S3, or sends a webhook).</li>
+        <li>Your Mac auto-pulls the repo into the Obsidian vault path (via the Obsidian Git plugin or a launchd job).</li>
+      </ol>
+      <h3>Why it's the right answer for you</h3>
+      <ul>
+        <li><b>Cost:</b> $0. The free tier gives 2,000 minutes/month. Your scanner runs in ~3 minutes. That's enough for 600+ runs per month.</li>
+        <li><b>Zero ops:</b> no OS to patch, no machine to reboot, no SSH keys to manage.</li>
+        <li><b>Versioning built-in:</b> every report is also a git commit.</li>
+        <li><b>Trivial to roll back</b> if a scanner change goes wrong.</li>
+      </ul>
+    </div>
+    <div>
+      <svg viewBox="0 0 320 360" width="100%">
+        <text x="160" y="22" text-anchor="middle" fill="#8b949e" font-size="13">GITHUB ACTIONS FLOW</text>
+
+        <!-- repo -->
+        <rect x="40" y="40" width="240" height="50" rx="8" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+        <text x="160" y="70" text-anchor="middle" fill="#58a6ff" font-size="14" font-weight="bold">GitHub repo</text>
+        <text x="160" y="85" text-anchor="middle" fill="#8b949e" font-size="11">scanner.py + cron yml</text>
+
+        <path d="M160,90 L160,110" stroke="#8b949e" stroke-width="2" marker-end="url(#arr2)"/>
+
+        <!-- scheduler -->
+        <rect x="40" y="110" width="240" height="50" rx="8" fill="#1f1a2e" stroke="#d2a8ff" stroke-width="2"/>
+        <text x="160" y="140" text-anchor="middle" fill="#d2a8ff" font-size="13" font-weight="bold">⏰ 5 PM ET daily</text>
+        <text x="160" y="155" text-anchor="middle" fill="#8b949e" font-size="11">GitHub fires Ubuntu runner</text>
+
+        <path d="M160,160 L160,180" stroke="#8b949e" stroke-width="2" marker-end="url(#arr2)"/>
+
+        <!-- run -->
+        <rect x="40" y="180" width="240" height="50" rx="8" fill="#0f2418" stroke="#7ee787" stroke-width="2"/>
+        <text x="160" y="210" text-anchor="middle" fill="#7ee787" font-size="13" font-weight="bold">Run scanner</text>
+        <text x="160" y="225" text-anchor="middle" fill="#8b949e" font-size="11">Alpha Vantage → Markdown</text>
+
+        <path d="M160,230 L160,250" stroke="#8b949e" stroke-width="2" marker-end="url(#arr2)"/>
+
+        <!-- commit -->
+        <rect x="40" y="250" width="240" height="50" rx="8" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+        <text x="160" y="278" text-anchor="middle" fill="#58a6ff" font-size="13" font-weight="bold">git commit + push</text>
+        <text x="160" y="293" text-anchor="middle" fill="#8b949e" font-size="11">report lands in repo</text>
+
+        <path d="M160,300 L160,320" stroke="#8b949e" stroke-width="2" marker-end="url(#arr2)"/>
+
+        <text x="160" y="340" text-anchor="middle" fill="#ffb84d" font-size="12" font-weight="bold">Mac pulls into Obsidian vault</text>
+
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <div class="recommended">
+    <p style="margin: 0;"><b>✅ Recommended for you.</b> Free, near-zero maintenance, integrates cleanly with your existing workflow. If GitHub Actions ever isn't enough (you outgrow free minutes, need long-running processes, want a persistent state), graduate to a $5 cloud VM.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 6: CLOUD VM OPTION ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 6 of 9</div>
+  <h2>Plan B: A $5 Cloud VM</h2>
+  <p class="subtitle">Pick this if you want a real server you can SSH into and run other things on too.</p>
+
+  <table>
+    <tr><th>Provider</th><th>Cost</th><th>Specs</th><th>Notes</th></tr>
+    <tr>
+      <td><b>Hetzner CX22</b></td>
+      <td>€4/mo (~$4.50)</td>
+      <td>2 vCPU, 4 GB RAM, 40 GB</td>
+      <td>Cheapest credible option. EU-based.</td>
+    </tr>
+    <tr>
+      <td><b>DigitalOcean Basic</b></td>
+      <td>$6/mo</td>
+      <td>1 vCPU, 1 GB RAM, 25 GB</td>
+      <td>Simple UI. US data centers. Best beginner UX.</td>
+    </tr>
+    <tr>
+      <td><b>AWS Lightsail</b></td>
+      <td>$3.50/mo</td>
+      <td>2 vCPU, 512 MB, 20 GB</td>
+      <td>Cheapest in AWS. Skip the regular EC2 maze.</td>
+    </tr>
+    <tr>
+      <td><b>Oracle Cloud Free Tier</b></td>
+      <td>$0 forever</td>
+      <td>1 vCPU, 1 GB (or 4 vCPU ARM, 24 GB free)</td>
+      <td>Generous but signup is finicky. Real free tier.</td>
+    </tr>
+  </table>
+
+  <div class="grid2" style="margin-top: 18px;">
+    <div>
+      <h3>Setup outline (~20 min)</h3>
+      <ol>
+        <li>Spin up Ubuntu 22.04 LTS droplet/instance.</li>
+        <li>SSH in. <code>apt install python3.12 git</code>.</li>
+        <li>Clone your scanner repo, install requirements.</li>
+        <li>Add API key to <code>~/.env</code>.</li>
+        <li>Add a crontab line: <code>30 16 * * 1-5 cd /scanner && python3 vol_sig_scanner.py …</code> (16:30 server time = market close, adjust for server TZ).</li>
+        <li>Configure output destination (S3, GitHub, rclone to Dropbox).</li>
+        <li>Done. SSH back in once a month to <code>apt upgrade</code>.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>When to prefer this over Actions</h3>
+      <ul>
+        <li>You want to run <b>multiple jobs</b> on a schedule (vol-sig scanner + Hurst classifier + IV-crush scanner).</li>
+        <li>You want to <b>cache state</b> between runs (e.g., the earnings calendar that AV gives you once).</li>
+        <li>You want to <b>SSH in and poke around</b> when something looks weird.</li>
+        <li>You eventually want a small <b>web dashboard</b> to view today's report from your phone.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 7: GETTING REPORTS BACK ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 7 of 9</div>
+  <h2>Getting Reports Back to Obsidian</h2>
+  <p class="subtitle">The remote machine writes the file. You need to read it. Three clean patterns.</p>
+
+  <table>
+    <tr><th>Pattern</th><th>How it works</th><th>Pros</th><th>Cons</th></tr>
+    <tr>
+      <td><b>Git pull</b></td>
+      <td>Remote commits Markdown to a private repo. Mac auto-pulls into the vault folder.</td>
+      <td>Version history. Works with Obsidian Git plugin natively.</td>
+      <td>Vault has to be a git repo (one-time setup).</td>
+    </tr>
+    <tr>
+      <td><b>rclone → Dropbox/iCloud</b></td>
+      <td>Remote uses rclone to drop the file into a Dropbox folder. Mac's Dropbox client syncs it down. Symlink from vault to Dropbox folder.</td>
+      <td>No git setup. Just file-system semantics.</td>
+      <td>One more service in the chain. iCloud is fussy on Linux — Dropbox or Drive easier.</td>
+    </tr>
+    <tr>
+      <td><b>Webhook / push notification</b></td>
+      <td>Remote sends the report body to a Slack/Discord/Telegram channel or your phone via Pushover.</td>
+      <td>Phone alerts. Don't even open the vault to see today's signals.</td>
+      <td>Markdown formatting in chat apps is mediocre.</td>
+    </tr>
+  </table>
+
+  <div class="grid2" style="margin-top: 18px;">
+    <div>
+      <h3>Best for your setup</h3>
+      <p>You're already on Obsidian + iCloud. The cleanest path:</p>
+      <p><b>GitHub Actions writes to repo → Obsidian Git plugin pulls into vault.</b></p>
+      <p>The Obsidian Git plugin is free, runs on launch, and is exactly built for this. Your vault stays in iCloud, but its trade-view subfolder gets a git remote pointing at your reports repo.</p>
+    </div>
+    <div>
+      <h3>Bonus: read on your phone</h3>
+      <p>Obsidian Mobile picks up the same iCloud vault. Your phone shows today's scan within seconds of GitHub Actions finishing. You don't have to be at your desk.</p>
+      <p>Add a Pushover or Slack notification on STRONG signals if you want a real ping.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 8: RECOMMENDED RECIPE ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 8 of 9</div>
+  <h2>Recommended Recipe</h2>
+  <p class="subtitle">The whole "set it and forget it" plan in one place.</p>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 320" width="100%">
+      <!-- Cloud cluster icon -->
+      <rect x="40" y="40" width="240" height="240" rx="12" fill="#0f2418" stroke="#7ee787" stroke-width="2"/>
+      <text x="160" y="72" text-anchor="middle" fill="#7ee787" font-size="14" font-weight="bold">GITHUB (free)</text>
+
+      <rect x="70" y="100" width="180" height="40" rx="6" fill="#21262d" stroke="#58a6ff"/>
+      <text x="160" y="125" text-anchor="middle" fill="#58a6ff" font-size="12">scanner repo</text>
+
+      <rect x="70" y="150" width="180" height="40" rx="6" fill="#21262d" stroke="#58a6ff"/>
+      <text x="160" y="175" text-anchor="middle" fill="#58a6ff" font-size="12">Actions: cron 5 PM ET</text>
+
+      <rect x="70" y="200" width="180" height="40" rx="6" fill="#21262d" stroke="#58a6ff"/>
+      <text x="160" y="225" text-anchor="middle" fill="#58a6ff" font-size="12">commits report .md</text>
+
+      <text x="160" y="260" text-anchor="middle" fill="#8b949e" font-size="11">Runs in ~3 min/day</text>
+
+      <!-- arrow -->
+      <path d="M280,160 L380,160" stroke="#ffb84d" stroke-width="3" marker-end="url(#arr3)"/>
+      <text x="330" y="150" text-anchor="middle" fill="#ffb84d" font-size="12">pull</text>
+
+      <!-- Mac + Obsidian -->
+      <rect x="380" y="40" width="380" height="240" rx="12" fill="#1f1a2e" stroke="#d2a8ff" stroke-width="2"/>
+      <text x="570" y="72" text-anchor="middle" fill="#d2a8ff" font-size="14" font-weight="bold">YOUR MAC + iCLOUD</text>
+
+      <rect x="410" y="100" width="320" height="40" rx="6" fill="#21262d" stroke="#7ee787"/>
+      <text x="570" y="125" text-anchor="middle" fill="#7ee787" font-size="12">Obsidian Git plugin auto-pulls</text>
+
+      <rect x="410" y="150" width="320" height="40" rx="6" fill="#21262d" stroke="#7ee787"/>
+      <text x="570" y="175" text-anchor="middle" fill="#7ee787" font-size="12">file appears in vault</text>
+
+      <rect x="410" y="200" width="320" height="40" rx="6" fill="#21262d" stroke="#7ee787"/>
+      <text x="570" y="225" text-anchor="middle" fill="#7ee787" font-size="12">iCloud syncs to phone too 📱</text>
+
+      <text x="570" y="260" text-anchor="middle" fill="#8b949e" font-size="11">No always-on hardware. No VM bill.</text>
+
+      <defs>
+        <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#ffb84d"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <h3>What you'd build (one weekend's work)</h3>
+  <ol>
+    <li>Create private GitHub repo <code>vol-sig-reports</code>. Push <code>tools/</code> contents into it.</li>
+    <li>Add Alpha Vantage API key as a repo secret.</li>
+    <li>Add <code>.github/workflows/scan.yml</code> with a 5 PM ET weekday cron.</li>
+    <li>Workflow checks out, installs Python, runs scanner, commits report to <code>reports/</code> folder.</li>
+    <li>On your Mac: clone the same repo into a subfolder of your Obsidian vault. Install the Obsidian Git plugin. Set auto-pull on launch.</li>
+    <li>Done. The reports appear in your vault and on your phone with zero effort from you.</li>
+  </ol>
+
+  <div class="key">
+    🎯 <b>Net cost:</b> $0/month. <b>Net maintenance:</b> ~10 minutes per quarter when GitHub updates the Actions runner. <b>Net reliability:</b> better than your laptop being on.
+  </div>
+</section>
+
+<!-- ============ SLIDE 9: SUMMARY ============ -->
+<section class="slide">
+  <div class="slide-num">Slide 9 of 9</div>
+  <h2>The One Sentence</h2>
+
+  <div class="visual">
+    <svg viewBox="0 0 800 220" width="100%">
+      <text x="400" y="50" text-anchor="middle" fill="#8b949e" font-size="14">YOUR REAL CHOICE</text>
+
+      <!-- ladder -->
+      <rect x="80" y="80" width="180" height="100" rx="10" fill="#0f2418" stroke="#7ee787" stroke-width="2"/>
+      <text x="170" y="115" text-anchor="middle" fill="#7ee787" font-size="14" font-weight="bold">GitHub Actions</text>
+      <text x="170" y="138" text-anchor="middle" fill="#e6edf3" font-size="13">$0 / mo</text>
+      <text x="170" y="160" text-anchor="middle" fill="#8b949e" font-size="11">Start here.</text>
+
+      <rect x="290" y="80" width="180" height="100" rx="10" fill="#21262d" stroke="#58a6ff" stroke-width="2"/>
+      <text x="380" y="115" text-anchor="middle" fill="#58a6ff" font-size="14" font-weight="bold">Cloud VM</text>
+      <text x="380" y="138" text-anchor="middle" fill="#e6edf3" font-size="13">~$5 / mo</text>
+      <text x="380" y="160" text-anchor="middle" fill="#8b949e" font-size="11">When you outgrow Actions.</text>
+
+      <rect x="500" y="80" width="180" height="100" rx="10" fill="#2d2a18" stroke="#ffb84d" stroke-width="2"/>
+      <text x="590" y="115" text-anchor="middle" fill="#ffb84d" font-size="14" font-weight="bold">Raspberry Pi</text>
+      <text x="590" y="138" text-anchor="middle" fill="#e6edf3" font-size="13">$60 one-time</text>
+      <text x="590" y="160" text-anchor="middle" fill="#8b949e" font-size="11">If you like tinkering.</text>
+
+      <text x="400" y="205" text-anchor="middle" fill="#ff6b6b" font-size="13" font-weight="bold">Arduino — not on the list. Wrong tool entirely.</text>
+    </svg>
+  </div>
+
+  <p class="big" style="text-align: center; margin-top: 24px;">
+    Skip Arduino. Skip "buy a server."<br>
+    Put the scanner in a GitHub repo, schedule it as a GitHub Action,<br>
+    let it commit reports back, and pull them into Obsidian.
+  </p>
+
+  <div class="key" style="text-align: center; font-size: 18px; margin-top: 24px;">
+    🎓 <b>The cheapest, simplest, most reliable way to run a daily Python script forever is GitHub Actions — and you don't have to host anything yourself.</b>
+  </div>
+
+  <div class="footer">End of deck · The TV Desktop / Pine / Claude Code interactive parts stay on your laptop. Only the scheduled scanner moves to the cloud.</div>
+</section>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Manual exclusions — tickers in deal / event situations.
+# Format: TICKER  # reason (anything after # is logged as the reason)
+# The scanner will:
+#   - still pull data and show the row in the Summary Table
+#   - flag the row with ⛔ in Event + Signal columns
+#   - bump the ticker out of the Ranked Shortlist regardless of score
+#   - list it under "Excluded from Shortlist (M&A / event)" with the reason
+#
+# AV NEWS_SENTIMENT auto-detection runs every scan and picks up most M&A names,
+# but use this file when you want to override or when the news lag is real.
+
+D  # acquisition target (manual flag 2026-05-21)
