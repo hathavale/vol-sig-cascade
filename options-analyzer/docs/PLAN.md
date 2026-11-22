@@ -36,7 +36,7 @@ New app until switchover: one temp **free** web service, `JOBS_ENABLED=false`. C
 | F11 | Skew watchlist + `/api/skew*` + vol_skew analytics + history snapshots | app.py:332-410, vol_skew.py, db.py:200-230,928-1060 | 5 | [ ] |
 | F12 | Vol skew tab UI | index.html:232-340 | 5 | [ ] |
 | F13 | `/api/v1` read API (keys, rate limit, CSV, openapi) + Help tab | skew_api.py, index.html:345-500 | 5 | [ ] |
-| F14 | Healthz, config fail-fast, CI, Makefile (new) | — | 1 | [ ] |
+| F14 | Healthz, config fail-fast, CI, Makefile (new) | — | 1 | [x] |
 
 ### Acceptance criteria (Given/When/Then)
 - **F01** G valid user/md5 in CREDENTIALS_JSON, W POST /auth/login, T 200 `Login successful` + session; bad creds 401 `Invalid username or password`; missing field 400 `Username and password are required`. G unauth, W GET `/api/x`, T 401 `Unauthorized` JSON; GET `/` redirects `/login`; static bypasses gate.
@@ -76,3 +76,6 @@ New app until switchover: one temp **free** web service, `JOBS_ENABLED=false`. C
 
 ## Inventory coverage
 Routes §1 → F01 (login/logout), F03/F04/F05/F07/F09/F10/F11, F13; UI tabs §2 → F08/F10/F12/F13/F09 modal; tables §3 → F02/F03/F05/F11; env §6 → F14; jobs §7 → F07; auth §8 → F01/F13; migrations §9 → Stage 1; formats §10 → shared-DB notes; hosting §11 → baseline; odd behavior §12 → F03-F13 criteria + approval list.
+
+## Stage status
+- Stage 1 (F14): done. Temp service `options-analyzer-temp` (Render, free, oregon) https://options-analyzer-temp.onrender.com, repo github.com/hathavale/options-analyzer (private). Uses Neon DIRECT host for DATABASE_URL (pooler rejects startup `options`). Env set: DATABASE_URL, JOBS_ENABLED=false, PYTHON_VERSION. Code pushed via `git subtree split -P options-analyzer` (hashes differ from parent repo; trees identical).
