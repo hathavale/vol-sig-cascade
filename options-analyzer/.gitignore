@@ -1,0 +1,9 @@
+legacy/
+.env
+.venv/
+__pycache__/
+.localdb/
+.pytest_cache/
+.ruff_cache/
+backups/
+.check.out
