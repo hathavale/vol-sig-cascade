@@ -18,6 +18,7 @@ class Config:
     jobs_enabled: bool
     credentials_json: str = "{}"
     bypass_auth: bool = False
+    scan_interval_min: int = 5
 
 
 def load_config(env=None) -> Config:
@@ -35,4 +36,5 @@ def load_config(env=None) -> Config:
         jobs_enabled=env.get("JOBS_ENABLED", "false").lower() == "true",
         credentials_json=env.get("CREDENTIALS_JSON", "{}"),
         bypass_auth=env.get("BYPASS_AUTH", "False").lower() in ("true", "1", "yes"),
+        scan_interval_min=int(env.get("SCAN_INTERVAL_MIN", "5")),
     )

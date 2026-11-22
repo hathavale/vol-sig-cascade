@@ -1,0 +1,60 @@
+<div id="view-tracker">
+  <div class="panel">
+    <h2>Add contract</h2>
+    <div class="row">
+      <div><label>Symbol</label><input id="f-symbol" placeholder="AAPL" style="width:110px"></div>
+      <div><label>Side</label>
+        <select id="f-side"><option value="long">Long (buy)</option><option value="short">Short (sell)</option></select>
+      </div>
+      <div><label>Qty</label><input id="f-qty" type="number" step="1" min="1" value="1" style="width:70px"></div>
+      <div><label>Type</label>
+        <select id="f-type"><option value="call">Call</option><option value="put">Put</option></select>
+      </div>
+      <div><label>Strike</label><input id="f-strike" type="number" step="0.5" placeholder="200" style="width:110px"></div>
+      <div><label>Expiration</label><input id="f-exp" type="date" style="width:160px"></div>
+      <div><label>Strategy</label><input id="f-strategy" placeholder="defaults to symbol" style="width:180px"></div>
+      <button class="primary" id="add-btn">Add</button>
+    </div>
+    <div class="paste-zone" id="paste-zone" onclick="document.getElementById('file-input').click()">
+      <span id="paste-text">📋 Paste an options screenshot (⌘V), drag an image here, or click to upload</span>
+      <input type="file" id="file-input" accept="image/*" style="display:none">
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h2 style="margin:0">Tracked contracts (<span id="count">0</span>)</h2>
+      <div class="row" style="gap:8px">
+        <button class="primary" id="save-cb">Save cost basis</button>
+        <button class="danger" id="purge-btn">Purge all</button>
+      </div>
+    </div>
+    <table style="margin-top:12px">
+      <thead><tr>
+        <th>Strategy</th><th>Contract</th><th>Side</th><th class="num">Qty</th><th>Type</th>
+        <th class="num">Strike</th><th>Expiration</th><th class="num">Cost basis</th><th></th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="muted">No contracts yet.</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h2 style="margin:0">Charts — one per strategy</h2>
+      <div class="seg" id="range-seg">
+        <button data-r="1d">1D</button>
+        <button data-r="5d" class="active">5D</button>
+        <button data-r="30d">30D</button>
+        <button data-r="all">All</button>
+      </div>
+    </div>
+    <div id="charts"><p class="muted">No data yet — add contracts and scan.</p></div>
+  </div>
+
+  <div class="panel">
+    <h2>Upcoming market holidays</h2>
+    <p class="muted" style="margin:0 0 10px;font-size:12px">
+      The scanner skips these days and they are not plotted on the charts.</p>
+    <table><tbody id="holiday-rows"><tr><td class="muted">Loading…</td></tr></tbody></table>
+  </div>
+</div>

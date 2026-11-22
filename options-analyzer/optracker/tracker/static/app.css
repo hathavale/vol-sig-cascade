@@ -1,0 +1,121 @@
+  :root {
+    --bg:#0b0f14; --panel:#121822; --panel2:#0f141c; --border:#1e2836;
+    --text:#e6edf3; --muted:#8b98a8; --accent:#00c8ff; --green:#22c55e;
+    --red:#ef4444; --yellow:#eab308;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; letter-spacing:.02em; }
+  .grow { flex:1; }
+  .status { display:flex; gap:14px; align-items:center; font-size:12px; color:var(--muted); }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:5px; }
+  .dot.open { background:var(--green); } .dot.closed { background:var(--red); }
+  main { max-width:1200px; margin:0 auto; padding:20px 24px 60px; }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:18px; margin-bottom:20px; }
+  .panel h2 { font-size:12px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  label { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
+  input, select {
+    background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    padding:8px 10px; border-radius:8px; font-size:14px; }
+  input:focus, select:focus { outline:none; border-color:var(--accent); }
+  button { cursor:pointer; border:1px solid var(--border); background:var(--panel2);
+    color:var(--text); padding:8px 14px; border-radius:8px; font-size:13px; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button:disabled { opacity:.4; cursor:default; }
+  button:disabled:hover { border-color:var(--border); color:var(--text); }
+  button.primary { background:var(--accent); color:#001018; border-color:var(--accent); font-weight:600; }
+  button.primary:hover { color:#001018; opacity:.9; }
+  button.danger:hover { border-color:var(--red); color:var(--red); }
+  .paste-zone { border:1.5px dashed var(--border); border-radius:10px; padding:16px;
+    text-align:center; color:var(--muted); cursor:pointer; margin-top:14px; transition:.15s; }
+  .paste-zone:hover, .paste-zone.drag-over { border-color:var(--accent); color:var(--accent);
+    background:rgba(0,200,255,.04); }
+  .paste-zone.processing { border-color:var(--yellow); color:var(--yellow); pointer-events:none; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { padding:2px 7px; border-radius:5px; font-size:11px; font-weight:600; }
+  .tag.call { background:rgba(34,197,94,.15); color:var(--green); }
+  .tag.put  { background:rgba(239,68,68,.15); color:var(--red); }
+  .muted { color:var(--muted); }
+  .chart-wrap { position:relative; height:440px; }
+  .seg { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; padding:6px 12px; }
+  .seg button.active { background:var(--accent); color:#001018; }
+  .toast { position:fixed; bottom:20px; right:20px; background:var(--panel);
+    border:1px solid var(--border); border-radius:8px; padding:12px 16px; font-size:13px;
+    opacity:0; transform:translateY(8px); transition:.2s; pointer-events:none; max-width:360px; }
+  .toast.show { opacity:1; transform:translateY(0); }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none;
+    align-items:center; justify-content:center; z-index:50; }
+  .modal.show { display:flex; }
+  .modal .box { background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:20px; max-width:560px; width:90%; max-height:80vh; overflow:auto; }
+  /* ── Vol-skew tab ──────────────────────────────────────────────────
+     Chart palette, validated for this panel surface (#121822): the eight
+     categorical slots clear the CVD and normal-vision separation floors in
+     this order, so series colors are assigned by slot and never cycled.
+     --skew-up / --skew-down are the diverging poles (put skew vs call skew);
+     --seq-* is a single-hue sequential ramp, used light→dark for the ordered
+     expiries on the skew curve and for the surface. */
+  :root {
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
+    --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767;
+    --skew-up:#e66767; --skew-down:#3987e5; --skew-mid:#383835;
+  }
+  .chip { display:inline-flex; align-items:center; gap:7px; padding:5px 8px 5px 10px;
+    border:1px solid var(--border); border-radius:999px; background:var(--panel2);
+    font-size:13px; cursor:pointer; transition:.15s; }
+  .chip:hover { border-color:var(--accent); }
+  .chip.focused { border-color:var(--accent); background:rgba(0,200,255,.07); }
+  .chip .swatch { width:9px; height:9px; border-radius:50%; flex:none; }
+  .chip .x { border:0; background:none; color:var(--muted); padding:0 2px;
+    font-size:13px; line-height:1; border-radius:4px; }
+  .chip .x:hover { color:var(--red); }
+  .chip.err .swatch { background:var(--muted); opacity:.5; }
+  .tag.smirk { background:rgba(230,103,103,.16); color:#f09a9a; }
+  .tag.callskew { background:rgba(57,135,229,.18); color:#7fb2f0; }
+  .tag.smile { background:rgba(201,133,0,.20); color:#e0ac47; }
+  .tag.flat, .tag.na { background:rgba(139,152,168,.14); color:var(--muted); }
+  .metric-note { font-size:11.5px; color:var(--muted); margin:8px 0 0; line-height:1.7; }
+  .metric-note code { color:#c9d4e0; font-size:11px; }
+  .key { display:flex; gap:16px; flex-wrap:wrap; font-size:11.5px; color:var(--muted);
+    margin:0 0 10px; align-items:center; }
+  .key i { width:11px; height:11px; border-radius:3px; display:inline-block;
+    margin-right:6px; vertical-align:-1px; }
+  details.pts { margin-top:12px; }
+  details.pts summary { font-size:11.5px; color:var(--muted); cursor:pointer; }
+  details.pts summary:hover { color:var(--accent); }
+  /* ── Help tab ──────────────────────────────────────────────────────
+     API reference: one card per endpoint, each with its parameters and a
+     live "Try it" that runs the call in this logged-in tab. */
+  .mono, pre.code, .path { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  pre.code { background:var(--panel2); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; margin:8px 0 0; overflow:auto; font-size:12px; line-height:1.65;
+    color:#c9d4e0; white-space:pre; max-height:340px; }
+  .ep { border:1px solid var(--border); border-radius:10px; background:var(--panel2);
+    padding:13px 15px; margin-top:12px; }
+  .ep .head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .meth { font-size:10.5px; font-weight:700; letter-spacing:.08em; padding:2px 7px;
+    border-radius:4px; background:rgba(34,197,94,.15); color:var(--green); }
+  .path { font-size:13px; color:var(--accent); word-break:break-all; }
+  .ep p.d { margin:8px 0 0; font-size:12.5px; color:var(--muted); line-height:1.65; }
+  .ep table { margin-top:10px; font-size:12px; }
+  .ep table td:first-child { white-space:nowrap; }
+  .ep .acts { margin-left:auto; display:flex; gap:6px; }
+  .ep button { font-size:11.5px; padding:4px 10px; }
+  .badge { font-size:11px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); }
+  .badge.ok { background:rgba(34,197,94,.14); color:var(--green); border-color:transparent; }
+  .badge.warn { background:rgba(234,179,8,.14); color:var(--yellow); border-color:transparent; }
+  .code-head { display:flex; align-items:center; gap:8px; margin-top:14px; }
+  .code-head h3 { font-size:12px; margin:0; font-weight:600; color:#c9d4e0; }
+  .help-note { font-size:12.5px; color:var(--muted); line-height:1.75; margin:0 0 4px; }
+  .help-note code, .ep table code, td code { color:#c9d4e0; font-size:11.5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
