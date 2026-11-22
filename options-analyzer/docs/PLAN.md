@@ -79,4 +79,4 @@ Routes §1 → F01 (login/logout), F03/F04/F05/F07/F09/F10/F11, F13; UI tabs §2
 
 ## Stage status
 - Stage 1 (F14): done. Temp service `options-analyzer-temp` (Render, free, oregon) https://options-analyzer-temp.onrender.com, repo github.com/hathavale/options-analyzer (private). Uses Neon DIRECT host for DATABASE_URL (pooler rejects startup `options`). Env set: DATABASE_URL, JOBS_ENABLED=false, PYTHON_VERSION. Code pushed via `git subtree split -P options-analyzer` (hashes differ from parent repo; trees identical).
-- Stage 2 (F01-F04): code + tests done locally (`make check` 33 tests). NOT yet deployed/tagged. `/` is a placeholder until F08. New env: CREDENTIALS_JSON, BYPASS_AUTH (must be set on temp service to log in). Holiday seed runs at startup (ON CONFLICT DO NOTHING; no-op on shared DB, no migration added).
+- Stage 2 (F01-F04): done. `make check` 33 tests, deployed to temp service (smoke OK, login + /api/holidays verified by user), checker PASS. `/` is a placeholder until F08. New env: CREDENTIALS_JSON, BYPASS_AUTH (must be set on temp service to log in). Holiday seed runs at startup (ON CONFLICT DO NOTHING; no-op on shared DB, no migration added).
