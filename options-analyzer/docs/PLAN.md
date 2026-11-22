@@ -23,10 +23,10 @@ New app until switchover: one temp **free** web service, `JOBS_ENABLED=false`. C
 ## Features
 | ID | Name | Legacy ref | Stage | Done |
 |---|---|---|---|---|
-| F01 | Login/logout, session gate, 401 JSON vs redirect, BYPASS_AUTH | auth.py:24-98, app.py:38-51 | 2 | [ ] |
-| F02 | Market clock + holidays table/seed + `/api/holidays` | market_data.py:13-34, db.py:35-65,182-193, app.py:318 | 2 | [ ] |
-| F03 | Contracts list/add/delete/purge-all | app.py:100-117,179-184 | 2 | [ ] |
-| F04 | Bulk add + auto-grouping + cost basis | app.py:130-176, db.py:274-325 | 2 | [ ] |
+| F01 | Login/logout, session gate, 401 JSON vs redirect, BYPASS_AUTH | auth.py:24-98, app.py:38-51 | 2 | [x] |
+| F02 | Market clock + holidays table/seed + `/api/holidays` | market_data.py:13-34, db.py:35-65,182-193, app.py:318 | 2 | [x] |
+| F03 | Contracts list/add/delete/purge-all | app.py:100-117,179-184 | 2 | [x] |
+| F04 | Bulk add + auto-grouping + cost basis | app.py:130-176, db.py:274-325 | 2 | [x] |
 | F05 | Series chart data (ranges, net price, spread split, cost basis sign) + `/api/status` | app.py:284,306, db.py:455-903 | 3 | [ ] |
 | F06 | Pricing model (American/IV, Yang-Zhang vol) + Alpha Vantage client | market_data.py, db.py:481-760 | 3 | [ ] |
 | F07 | Scanner + `scan.py` + `/api/scan` + market gate | scanner.py, scan.py, app.py:273 | 3 | [ ] |
@@ -79,3 +79,4 @@ Routes §1 → F01 (login/logout), F03/F04/F05/F07/F09/F10/F11, F13; UI tabs §2
 
 ## Stage status
 - Stage 1 (F14): done. Temp service `options-analyzer-temp` (Render, free, oregon) https://options-analyzer-temp.onrender.com, repo github.com/hathavale/options-analyzer (private). Uses Neon DIRECT host for DATABASE_URL (pooler rejects startup `options`). Env set: DATABASE_URL, JOBS_ENABLED=false, PYTHON_VERSION. Code pushed via `git subtree split -P options-analyzer` (hashes differ from parent repo; trees identical).
+- Stage 2 (F01-F04): code + tests done locally (`make check` 33 tests). NOT yet deployed/tagged. `/` is a placeholder until F08. New env: CREDENTIALS_JSON, BYPASS_AUTH (must be set on temp service to log in). Holiday seed runs at startup (ON CONFLICT DO NOTHING; no-op on shared DB, no migration added).

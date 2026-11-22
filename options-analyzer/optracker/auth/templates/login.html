@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — Options Position Tracker</title>
+<style>
+  :root {
+    --bg:#0b0f14; --panel:#121822; --panel2:#0f141c; --border:#1e2836;
+    --text:#e6edf3; --muted:#8b98a8; --accent:#00c8ff; --red:#ef4444;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(160deg,var(--bg) 0%,#0a0e13 100%); color:var(--text);
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px;
+    padding:34px 32px; width:100%; max-width:380px; margin:20px;
+    box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  h1 { font-size:19px; margin:0 0 2px; letter-spacing:.01em; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:24px; }
+  label { display:block; font-size:11px; color:var(--muted); margin:0 0 5px; letter-spacing:.04em; }
+  input { width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    padding:10px 12px; border-radius:9px; font-size:14px; margin-bottom:16px; }
+  input:focus { outline:none; border-color:var(--accent); }
+  button { width:100%; cursor:pointer; border:0; background:var(--accent); color:#001018;
+    font-weight:600; font-size:14px; padding:11px; border-radius:9px; }
+  button:hover { opacity:.92; }
+  button:disabled { opacity:.5; cursor:default; }
+  .err { color:var(--red); font-size:12px; min-height:16px; margin:2px 0 12px; }
+</style>
+</head>
+<body>
+  <form class="card" id="login-form">
+    <h1>📈 Options Position Tracker</h1>
+    <div class="sub">Sign in to continue</div>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password">
+    <div class="err" id="err"></div>
+    <button type="submit" id="submit">Sign in</button>
+  </form>
+<script>
+  const f=document.getElementById('login-form'), err=document.getElementById('err'), btn=document.getElementById('submit');
+  f.addEventListener('submit', async e=>{
+    e.preventDefault(); err.textContent=''; btn.disabled=true; btn.textContent='Signing in…';
+    try{
+      const r=await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({username:document.getElementById('username').value,
+                             password:document.getElementById('password').value})});
+      const d=await r.json();
+      if(r.ok && d.success){ window.location='/'; return; }
+      err.textContent=d.message||'Login failed';
+    }catch(_){ err.textContent='Network error'; }
+    btn.disabled=false; btn.textContent='Sign in';
+  });
+</script>
+</body>
+</html>

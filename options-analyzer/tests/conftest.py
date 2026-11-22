@@ -34,3 +34,17 @@ def pool(cfg):
 @pytest.fixture()
 def client(cfg, pool):
     return create_app(cfg, pool).test_client()
+
+
+@pytest.fixture()
+def clean(pool):
+    """Empty the contracts table (cascades snapshots) on the LOCAL test DB."""
+    with pool.connection() as c:
+        c.execute("TRUNCATE optracker_contracts RESTART IDENTITY CASCADE")
+
+
+@pytest.fixture()
+def authed(cfg, pool):
+    """Client with auth bypassed, for feature tests that are not about login."""
+    from dataclasses import replace
+    return create_app(replace(cfg, bypass_auth=True), pool).test_client()

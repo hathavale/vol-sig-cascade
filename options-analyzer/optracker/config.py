@@ -16,6 +16,8 @@ class Config:
     schema: str
     pool_max: int
     jobs_enabled: bool
+    credentials_json: str = "{}"
+    bypass_auth: bool = False
 
 
 def load_config(env=None) -> Config:
@@ -31,4 +33,6 @@ def load_config(env=None) -> Config:
         # Hard cap of 5: the DB is shared with the old app.
         pool_max=min(int(env.get("DB_POOL_MAX", "5")), 5),
         jobs_enabled=env.get("JOBS_ENABLED", "false").lower() == "true",
+        credentials_json=env.get("CREDENTIALS_JSON", "{}"),
+        bypass_auth=env.get("BYPASS_AUTH", "False").lower() in ("true", "1", "yes"),
     )
