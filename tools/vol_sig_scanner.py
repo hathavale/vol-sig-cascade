@@ -15,6 +15,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -168,6 +169,20 @@ def compute(bars):
     vols = [b['volume'] for b in bars]
 
     out = {'n_bars': n, 'last_close': closes[-1], 'last_date': bars[-1]['date']}
+
+    # Historical Volatility — close-to-close, 10-bar lookback, annualized over
+    # 252 trading days: 100 * stdev(ln(close/close[1]), 10) * sqrt(252).
+    # ta.stdev is the population stdev (divide by N), so we do the same.
+    # NOTE: TradingView's built-in HV uses sqrt(365); these values run ~17%
+    # lower (sqrt(252/365) ≈ 0.83×) and won't match the chart's HV reading.
+    hv_len = 10
+    if n >= hv_len + 1:
+        rets = [math.log(closes[i] / closes[i - 1]) for i in range(n - hv_len, n)]
+        mean = sum(rets) / hv_len
+        var = sum((x - mean) ** 2 for x in rets) / hv_len
+        out['hv'] = 100 * math.sqrt(var) * math.sqrt(252)
+    else:
+        out['hv'] = None
 
     # RVOL = today / avg of previous 20
     if n >= 21:
@@ -474,12 +489,12 @@ def render_report(rows, tickers_scanned, earnings_map, run_dt_et, events_map=Non
     lines.append('')
     lines.append('## Summary Table')
     lines.append('')
-    lines.append('| Ticker | RVOL | MFI | OBV | CMF | VROC | Earnings | Event | Score | Signal |')
-    lines.append('|--------|------|-----|-----|-----|------|----------|-------|-------|--------|')
+    lines.append('| Ticker | RVOL | MFI | OBV | CMF | VROC | HV | Earnings | Event | Score | Signal |')
+    lines.append('|--------|------|-----|-----|-----|------|-----|----------|-------|-------|--------|')
     for r in rows:
         t = r['ticker'].upper()
         if r.get('error'):
-            lines.append(f"| {r['ticker']} | — | — | — | — | — | — | — | — | ERROR: {r['error']} |")
+            lines.append(f"| {r['ticker']} | — | — | — | — | — | — | — | — | — | ERROR: {r['error']} |")
             continue
         e = earnings_map.get(t)
         e_tag = ''
@@ -500,9 +515,11 @@ def render_report(rows, tickers_scanned, earnings_map, run_dt_et, events_map=Non
             sig_cell += ' ⚠'
         if ev_tag:
             sig_cell += ' ⛔' if t in exclusions_map else ' 📰'
+        hv = r['ind'].get('hv')
+        hv_cell = f"{hv:.1f}" if hv is not None else 'n/a'
         lines.append(
             f"| {r['ticker']} | {sc['rvol_tag']} | {sc['mfi_tag']} | {sc['obv_tag']} | "
-            f"{sc['cmf_tag']} | {sc['vroc_tag']} | {e_tag} | {ev_tag} | {sc['score']:+d} | {sig_cell} |"
+            f"{sc['cmf_tag']} | {sc['vroc_tag']} | {hv_cell} | {e_tag} | {ev_tag} | {sc['score']:+d} | {sig_cell} |"
         )
 
     # Shortlist — exclude tickers with active M&A news or manual exclusion
@@ -646,6 +663,31 @@ def render_report(rows, tickers_scanned, earnings_map, run_dt_et, events_map=Non
     lines.append(f"- Run timestamp: {run_dt_et.isoformat()} ET")
     lines.append(f"- Tickers scanned: {tickers_scanned}")
     lines.append(f"- Last bar date (most tickers): {rows[0]['ind']['last_date'] if rows and not rows[0].get('error') else 'n/a'}")
+
+    # ── Ranked HV snapshot (appended) ───────────────────────────────────
+    lines.append('')
+    lines.append('## Ranked HV Snapshot')
+    lines.append('')
+    lines.append("Historical Volatility — close-to-close, 10-bar lookback, annualized "
+                 "over 252 trading days (×√252). Runs ~17% below TradingView's "
+                 "built-in HV, which uses √365. Ranked high → low.")
+    lines.append('')
+    hv_rows = [r for r in rows if not r.get('error') and r['ind'].get('hv') is not None]
+    hv_rows.sort(key=lambda r: -r['ind']['hv'])
+    if not hv_rows:
+        lines.append('_No HV data._')
+    else:
+        lines.append('| Rank | Ticker | HV % | Last |')
+        lines.append('|------|--------|------|------|')
+        for i, r in enumerate(hv_rows, 1):
+            ind = r['ind']
+            lines.append(f"| {i} | {r['ticker']} | {ind['hv']:.2f} | {ind['last_close']:.2f} |")
+        missing = [r['ticker'] for r in rows
+                   if not r.get('error') and r['ind'].get('hv') is None]
+        if missing:
+            lines.append('')
+            lines.append(f"_Insufficient bars for HV: {', '.join(missing)}_")
+
     return '\n'.join(lines) + '\n'
 
 

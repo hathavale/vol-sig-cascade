@@ -1,36 +1,49 @@
-# TradingView watchlist — exported 2026-05-29 (full, merged from 4 scroll windows)
+# TradingView watchlist — sorted 2026-06-05
 # 13 macro/index/FX/futures symbols excluded (not scannable via Alpha Vantage equity data):
 #   USOIL, GOLD, SILVER, NIKKEI, FTSE, NDX, NASDAQ(IG), NDQ, DJI, SPX, DXY, VIX, XAUUSD
+# Sections: Finance (top), Other stocks, ETFs.
+
+# ─── Finance (banks, brokers, payments, fintech) — 15 ───────────────────
 AFRM
 AXP
 BAC
+BRK-B
 C
 COF
 GS
+HOOD
 JPM
 MA
+PYPL
 SOFI
 USB
 V
 WFC
+
+# ─── Other stocks (alphabetical) — 73 ───────────────────────────────────
 AAPL
 ABBV
 AMD
 AMZN
 ASAN
 AVGO
-BABA
 BA
+BABA
 BE
-CSCO
+CAT
+CEG
 COMP
 COP
+CSCO
 CVX
 D
+DE
 DHI
+ETN
 ETSY
 F
 FUBO
+GEV
 GM
 GOOGL
 HD
@@ -41,6 +54,7 @@ IBM
 INTC
 INTU
 IONQ
+IREN
 JNJ
 KO
 KSS
@@ -57,42 +71,35 @@ MU
 NFLX
 NKE
 NVDA
+OCGN
 PFE
 PLTR
-PYPL
 RGTI
 ROST
+SMR
 SPRY
-SQQQ
 STX
 TGT
 TOL
-TQQQ
 TSLA
 UBER
 UNH
 UPS
 VLO
 VRTX
+VST
+WCN
 WMT
 XOM
 YUM
 Z
 ZM
-OCGN
-XLP
-XLE
-XLB
-XLF
+
+# ─── ETFs (alphabetical) — 7 ────────────────────────────────────────────
+SQQQ
+TQQQ
 USO
-BRK-B
-CAT
-DE
-WCN
-CEG
-VST
-GEV
-ETN
-SMR
-IREN
-HOOD
+XLB
+XLE
+XLF
+XLP

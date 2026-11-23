@@ -10,6 +10,10 @@
 # Local API caches (regenerable)
 .av_daily_cache.json
 **/.av_daily_cache.json
+.av_intraday_cache.json
+**/.av_intraday_cache.json
+.av_options_cache.json
+**/.av_options_cache.json
 
 # Local Claude Code settings (may contain machine-specific paths)
 .claude/settings.local.json
