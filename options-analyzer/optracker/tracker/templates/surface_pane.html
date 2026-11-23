@@ -1,0 +1,18 @@
+<div id="view-surface" style="display:none">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h2 style="margin:0">Price surface — one per position</h2>
+      <button id="surface-refresh">Refresh</button>
+    </div>
+    <p class="muted" style="margin:10px 0 0;font-size:12px">
+      Net per-unit model value (American exercise, implied vol, same sign convention
+      as the charts: positive = debit, negative = credit) across underlying price and
+      date, from now until expiry — the far edge is the expiry payoff. Priced from
+      each leg's inputs captured at the last scan. Drag to rotate, scroll to zoom;
+      dashed floor lines mark the strikes, the yellow dot is the position now.
+      The IV slider reprices the surface with a parallel vol shift of ±25 points
+      around the position's current implied vol (legs floored at the 1% minimum);
+      Reset returns to the vol captured at the last scan.</p>
+    <div id="surfaces"><p class="muted" style="margin-top:12px">Loading…</p></div>
+  </div>
+</div>

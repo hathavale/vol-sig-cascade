@@ -19,6 +19,8 @@ class Config:
     credentials_json: str = "{}"
     bypass_auth: bool = False
     scan_interval_min: int = 5
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-sonnet-5"
 
 
 def load_config(env=None) -> Config:
@@ -37,4 +39,7 @@ def load_config(env=None) -> Config:
         credentials_json=env.get("CREDENTIALS_JSON", "{}"),
         bypass_auth=env.get("BYPASS_AUTH", "False").lower() in ("true", "1", "yes"),
         scan_interval_min=int(env.get("SCAN_INTERVAL_MIN", "5")),
+        anthropic_api_key=env.get("ANTHROPIC_API_KEY", ""),
+        # Additive override; default is the legacy hardcoded model (PLAN legacy flaw 6).
+        anthropic_model=env.get("ANTHROPIC_MODEL") or "claude-sonnet-5",
     )

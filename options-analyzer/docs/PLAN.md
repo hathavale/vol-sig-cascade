@@ -31,8 +31,8 @@ New app until switchover: one temp **free** web service, `JOBS_ENABLED=false`. C
 | F06 | Pricing model (American/IV, Yang-Zhang vol) + Alpha Vantage client | market_data.py, db.py:481-760 | 3 | [x] |
 | F07 | Scanner + `scan.py` + `/api/scan` + market gate | scanner.py, scan.py, app.py:273 | 3 | [x] |
 | F08 | Tracker UI tab (form, table, charts, holidays, paste zone) | index.html:152-206 | 3 | [x] |
-| F09 | Screenshot import (Claude Vision) + review modal | app.py:212-270, index.html:505 | 4 | [ ] |
-| F10 | Price surface tab + `/api/surface` | app.py:290, index.html:213 | 4 | [ ] |
+| F09 | Screenshot import (Claude Vision) + review modal | app.py:212-270, index.html:505 | 4 | [x] |
+| F10 | Price surface tab + `/api/surface` | app.py:290, index.html:213 | 4 | [x] |
 | F11 | Skew watchlist + `/api/skew*` + vol_skew analytics + history snapshots | app.py:332-410, vol_skew.py, db.py:200-230,928-1060 | 5 | [ ] |
 | F12 | Vol skew tab UI | index.html:232-340 | 5 | [ ] |
 | F13 | `/api/v1` read API (keys, rate limit, CSV, openapi) + Help tab | skew_api.py, index.html:345-500 | 5 | [ ] |
@@ -81,3 +81,4 @@ Routes §1 → F01 (login/logout), F03/F04/F05/F07/F09/F10/F11, F13; UI tabs §2
 - Stage 1 (F14): done. Temp service `options-analyzer-temp` (Render, free, oregon) https://options-analyzer-temp.onrender.com, repo github.com/hathavale/options-analyzer (private). Uses Neon DIRECT host for DATABASE_URL (pooler rejects startup `options`). Env set: DATABASE_URL, JOBS_ENABLED=false, PYTHON_VERSION. Code pushed via `git subtree split -P options-analyzer` (hashes differ from parent repo; trees identical).
 - Stage 2 (F01-F04): done. `make check` 33 tests, deployed to temp service (smoke OK, login + /api/holidays verified by user), checker PASS. `/` is a placeholder until F08. New env: CREDENTIALS_JSON, BYPASS_AUTH (must be set on temp service to log in). Holiday seed runs at startup (ON CONFLICT DO NOTHING; no-op on shared DB, no migration added).
 - Stage 3 (F05-F08): done. `make check` 57 tests, pushed to temp service (smoke OK, static + auth gate verified), `checker` PASS. Needs env `ALPHAVANTAGE_API_KEY` (+ optional `SCAN_INTERVAL_MIN`, `RISK_FREE_RATE`) on Render; user to verify login + Scan now. Notes: `scan.py` is a no-op unless `JOBS_ENABLED=true` (even with `--force`); screenshot paste zone/modal are in the UI but `/api/import-screenshot` arrives in Stage 4 (F09); only the Tracker tab is shown until Stages 4-5 add the others.
+- Stage 4 (F09-F10): code done locally, `make check` 73 tests. New env: `ANTHROPIC_API_KEY` (required for import), optional `ANTHROPIC_MODEL` (default `claude-sonnet-5`); new dep `anthropic==2.12.0`. Surface logic golden-tested against `legacy/`. NOT yet deployed, `checker` not yet run, no `stage-4` tag.

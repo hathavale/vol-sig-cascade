@@ -11,3 +11,8 @@
 | F07-E1 | Scan result `errors: ["XYZ 2026-..: Alpha Vantage error: ..."]` | AV rate limit / entitlement, or `ALPHAVANTAGE_API_KEY` unset (`RuntimeError`) | Set key on Render; check AV plan; retry next cycle |
 | F07-E2 | `scan.py` prints `scan skipped: JOBS_ENABLED is not true` | Intentional until switchover | Set `JOBS_ENABLED=true` only after SWITCH_DATE |
 | F05-E1 | Series chart empty for a strategy | Some leg lacks a quote at every timestamp, or scans fell on a holiday | Run Scan now when market is open; check legs match chain strikes |
+| F09-E1 | Screenshot import 500 `ANTHROPIC_API_KEY not set` | env var missing on Render | Set `ANTHROPIC_API_KEY` |
+| F09-E2 | Screenshot import 422 `Could not parse contracts` (body has `raw`) | model reply not valid JSON | Retry with a clearer/cropped screenshot |
+| F09-E3 | Screenshot import 500 with API error text | Anthropic auth/model/quota error; `ANTHROPIC_MODEL` invalid | Check key, quota, model name |
+| F10-E1 | Surface shows `no pricing inputs captured yet — run a scan first` | no snapshot with underlying/vol for a leg (scan not run; `JOBS_ENABLED=false` here) | Click Scan now while market open |
+| F10-E2 | Surface tab "Failed to load surfaces: could not load Plotly" | jsdelivr CDN blocked | Allow cdn.jsdelivr.net |

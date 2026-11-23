@@ -12,6 +12,7 @@
   <h1>📈 Options Position Tracker</h1>
   <nav class="seg" id="view-tabs">
     <button data-v="tracker" class="active">Tracker</button>
+    <button data-v="surface">Price surface</button>
   </nav>
   <div class="grow"></div>
   <div class="status">
@@ -25,6 +26,7 @@
 
 <main>
 {% include "tracker_pane.html" %}
+{% include "surface_pane.html" %}
 </main>
 
 <div class="modal" id="import-modal"><div class="box">
@@ -42,5 +44,6 @@
 <script src="{{ url_for('static', filename='core.js') }}"></script>
 <script src="{{ url_for('static', filename='charts.js') }}"></script>
 <script src="{{ url_for('static', filename='tracker.js') }}"></script>
+<script src="{{ url_for('static', filename='surface.js') }}"></script>
 </body>
 </html>
