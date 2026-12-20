@@ -1,0 +1,25 @@
+import os, sys
+from datetime import date
+from unittest import mock
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+import backfill
+
+def q(ts, bid, ask):
+    return {"timestamp": ts, "bid": bid, "ask": ask}
+
+def test_thin_one_per_30min_and_mid():
+    rows = [q("2026-12-18T09:30:00", 1, 2), q("2026-12-18T09:55:00", 1.0, 1.2),
+            q("2026-12-18T10:00:00", 2, 3), q("2026-12-18T08:00:00", 1, 2),
+            q("2026-12-18T10:05:00", 0, 3)]
+    out = backfill.thin(rows, 7)
+    assert [r["mid"] for r in out] == [1.1, 2.5]
+    assert out[0]["contract_pk"] == 7 and out[0]["bid"] == 1.0
+
+def test_472_no_rows():
+    c = {"symbol": "X", "expiration": "2099-01-15", "strike": 10, "option_type": "call"}
+    with mock.patch("requests.get", return_value=mock.Mock(status_code=472)):
+        assert backfill.fetch_day(c, date(2026, 12, 18)) == []
+
+def test_trading_days_skip_weekend_holiday():
+    d = backfill.trading_days(date(2026, 12, 21), {"2026-12-18"}, "2099-01-01", 3)
+    assert d == [date(2026, 12, 21), date(2026, 12, 17), date(2026, 12, 16)]

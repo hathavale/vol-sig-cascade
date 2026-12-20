@@ -1,0 +1,1739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Options Position Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0b0f14; --panel:#121822; --panel2:#0f141c; --border:#1e2836;
+    --text:#e6edf3; --muted:#8b98a8; --accent:#00c8ff; --green:#22c55e;
+    --red:#ef4444; --yellow:#eab308;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; letter-spacing:.02em; }
+  .grow { flex:1; }
+  .status { display:flex; gap:14px; align-items:center; font-size:12px; color:var(--muted); }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:5px; }
+  .dot.open { background:var(--green); } .dot.closed { background:var(--red); }
+  main { max-width:1200px; margin:0 auto; padding:20px 24px 60px; }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:18px; margin-bottom:20px; }
+  .panel h2 { font-size:12px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  label { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
+  input, select {
+    background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    padding:8px 10px; border-radius:8px; font-size:14px; }
+  input:focus, select:focus { outline:none; border-color:var(--accent); }
+  button { cursor:pointer; border:1px solid var(--border); background:var(--panel2);
+    color:var(--text); padding:8px 14px; border-radius:8px; font-size:13px; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button:disabled { opacity:.4; cursor:default; }
+  button:disabled:hover { border-color:var(--border); color:var(--text); }
+  button.primary { background:var(--accent); color:#001018; border-color:var(--accent); font-weight:600; }
+  button.primary:hover { color:#001018; opacity:.9; }
+  button.danger:hover { border-color:var(--red); color:var(--red); }
+  .paste-zone { border:1.5px dashed var(--border); border-radius:10px; padding:16px;
+    text-align:center; color:var(--muted); cursor:pointer; margin-top:14px; transition:.15s; }
+  .paste-zone:hover, .paste-zone.drag-over { border-color:var(--accent); color:var(--accent);
+    background:rgba(0,200,255,.04); }
+  .paste-zone.processing { border-color:var(--yellow); color:var(--yellow); pointer-events:none; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { padding:2px 7px; border-radius:5px; font-size:11px; font-weight:600; }
+  .tag.call { background:rgba(34,197,94,.15); color:var(--green); }
+  .tag.put  { background:rgba(239,68,68,.15); color:var(--red); }
+  .muted { color:var(--muted); }
+  .chart-wrap { position:relative; height:440px; }
+  .seg { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; padding:6px 12px; }
+  .seg button.active { background:var(--accent); color:#001018; }
+  .toast { position:fixed; bottom:20px; right:20px; background:var(--panel);
+    border:1px solid var(--border); border-radius:8px; padding:12px 16px; font-size:13px;
+    opacity:0; transform:translateY(8px); transition:.2s; pointer-events:none; max-width:360px; }
+  .toast.show { opacity:1; transform:translateY(0); }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none;
+    align-items:center; justify-content:center; z-index:50; }
+  .modal.show { display:flex; }
+  .modal .box { background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:20px; max-width:560px; width:90%; max-height:80vh; overflow:auto; }
+  /* ── Vol-skew tab ──────────────────────────────────────────────────
+     Chart palette, validated for this panel surface (#121822): the eight
+     categorical slots clear the CVD and normal-vision separation floors in
+     this order, so series colors are assigned by slot and never cycled.
+     --skew-up / --skew-down are the diverging poles (put skew vs call skew);
+     --seq-* is a single-hue sequential ramp, used light→dark for the ordered
+     expiries on the skew curve and for the surface. */
+  :root {
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
+    --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767;
+    --skew-up:#e66767; --skew-down:#3987e5; --skew-mid:#383835;
+  }
+  .chip { display:inline-flex; align-items:center; gap:7px; padding:5px 8px 5px 10px;
+    border:1px solid var(--border); border-radius:999px; background:var(--panel2);
+    font-size:13px; cursor:pointer; transition:.15s; }
+  .chip:hover { border-color:var(--accent); }
+  .chip.focused { border-color:var(--accent); background:rgba(0,200,255,.07); }
+  .chip .swatch { width:9px; height:9px; border-radius:50%; flex:none; }
+  .chip .x { border:0; background:none; color:var(--muted); padding:0 2px;
+    font-size:13px; line-height:1; border-radius:4px; }
+  .chip .x:hover { color:var(--red); }
+  .chip.err .swatch { background:var(--muted); opacity:.5; }
+  .tag.smirk { background:rgba(230,103,103,.16); color:#f09a9a; }
+  .tag.callskew { background:rgba(57,135,229,.18); color:#7fb2f0; }
+  .tag.smile { background:rgba(201,133,0,.20); color:#e0ac47; }
+  .tag.flat, .tag.na { background:rgba(139,152,168,.14); color:var(--muted); }
+  .metric-note { font-size:11.5px; color:var(--muted); margin:8px 0 0; line-height:1.7; }
+  .metric-note code { color:#c9d4e0; font-size:11px; }
+  .key { display:flex; gap:16px; flex-wrap:wrap; font-size:11.5px; color:var(--muted);
+    margin:0 0 10px; align-items:center; }
+  .key i { width:11px; height:11px; border-radius:3px; display:inline-block;
+    margin-right:6px; vertical-align:-1px; }
+  details.pts { margin-top:12px; }
+  details.pts summary { font-size:11.5px; color:var(--muted); cursor:pointer; }
+  details.pts summary:hover { color:var(--accent); }
+  /* ── Help tab ──────────────────────────────────────────────────────
+     API reference: one card per endpoint, each with its parameters and a
+     live "Try it" that runs the call in this logged-in tab. */
+  .mono, pre.code, .path { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  pre.code { background:var(--panel2); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; margin:8px 0 0; overflow:auto; font-size:12px; line-height:1.65;
+    color:#c9d4e0; white-space:pre; max-height:340px; }
+  .ep { border:1px solid var(--border); border-radius:10px; background:var(--panel2);
+    padding:13px 15px; margin-top:12px; }
+  .ep .head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .meth { font-size:10.5px; font-weight:700; letter-spacing:.08em; padding:2px 7px;
+    border-radius:4px; background:rgba(34,197,94,.15); color:var(--green); }
+  .path { font-size:13px; color:var(--accent); word-break:break-all; }
+  .ep p.d { margin:8px 0 0; font-size:12.5px; color:var(--muted); line-height:1.65; }
+  .ep table { margin-top:10px; font-size:12px; }
+  .ep table td:first-child { white-space:nowrap; }
+  .ep .acts { margin-left:auto; display:flex; gap:6px; }
+  .ep button { font-size:11.5px; padding:4px 10px; }
+  .badge { font-size:11px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); }
+  .badge.ok { background:rgba(34,197,94,.14); color:var(--green); border-color:transparent; }
+  .badge.warn { background:rgba(234,179,8,.14); color:var(--yellow); border-color:transparent; }
+  .code-head { display:flex; align-items:center; gap:8px; margin-top:14px; }
+  .code-head h3 { font-size:12px; margin:0; font-weight:600; color:#c9d4e0; }
+  .help-note { font-size:12.5px; color:var(--muted); line-height:1.75; margin:0 0 4px; }
+  .help-note code, .ep table code, td code { color:#c9d4e0; font-size:11.5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📈 Options Position Tracker</h1>
+  <nav class="seg" id="view-tabs">
+    <button data-v="tracker" class="active">Tracker</button>
+    <button data-v="surface">Price surface</button>
+    <button data-v="skew">Vol skew</button>
+    <button data-v="help">Help</button>
+  </nav>
+  <div class="grow"></div>
+  <div class="status">
+    <span id="mkt"><span class="dot closed"></span>—</span>
+    <span id="last">last scan: —</span>
+    <span>every {{ interval }} min</span>
+    <button id="scan-now">Scan now</button>
+    <button id="scan-force" title="Forced scan now + backfill history from Theta (works when market is closed)">Force scan + backfill</button>
+    <a href="/logout" style="color:var(--muted);text-decoration:none;font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:8px">Log out</a>
+  </div>
+</header>
+
+<main>
+<div id="view-tracker">
+  <div class="panel">
+    <h2>Add contract</h2>
+    <div class="row">
+      <div><label>Symbol</label><input id="f-symbol" placeholder="AAPL" style="width:110px"></div>
+      <div><label>Side</label>
+        <select id="f-side"><option value="long">Long (buy)</option><option value="short">Short (sell)</option></select>
+      </div>
+      <div><label>Qty</label><input id="f-qty" type="number" step="1" min="1" value="1" style="width:70px"></div>
+      <div><label>Type</label>
+        <select id="f-type"><option value="call">Call</option><option value="put">Put</option></select>
+      </div>
+      <div><label>Strike</label><input id="f-strike" type="number" step="0.5" placeholder="200" style="width:110px"></div>
+      <div><label>Expiration</label><input id="f-exp" type="date" style="width:160px"></div>
+      <div><label>Strategy</label><input id="f-strategy" placeholder="defaults to symbol" style="width:180px"></div>
+      <button class="primary" id="add-btn">Add</button>
+    </div>
+    <div class="paste-zone" id="paste-zone" onclick="document.getElementById('file-input').click()">
+      <span id="paste-text">📋 Paste an options screenshot (⌘V), drag an image here, or click to upload</span>
+      <input type="file" id="file-input" accept="image/*" style="display:none">
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h2 style="margin:0">Tracked contracts (<span id="count">0</span>)</h2>
+      <div class="row" style="gap:8px">
+        <button class="primary" id="save-cb">Save cost basis</button>
+        <button class="danger" id="purge-btn">Purge all</button>
+      </div>
+    </div>
+    <table style="margin-top:12px">
+      <thead><tr>
+        <th>Strategy</th><th>Contract</th><th>Side</th><th class="num">Qty</th><th>Type</th>
+        <th class="num">Strike</th><th>Expiration</th><th class="num">Cost basis</th><th></th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="muted">No contracts yet.</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h2 style="margin:0">Charts — one per strategy</h2>
+      <div class="seg" id="range-seg">
+        <button data-r="1d">1D</button>
+        <button data-r="5d" class="active">5D</button>
+        <button data-r="30d">30D</button>
+        <button data-r="all">All</button>
+      </div>
+    </div>
+    <div id="charts"><p class="muted">No data yet — add contracts and scan.</p></div>
+  </div>
+
+  <div class="panel">
+    <h2>Upcoming market holidays</h2>
+    <p class="muted" style="margin:0 0 10px;font-size:12px">
+      The scanner skips these days and they are not plotted on the charts.</p>
+    <table><tbody id="holiday-rows"><tr><td class="muted">Loading…</td></tr></tbody></table>
+  </div>
+</div>
+
+<div id="view-surface" style="display:none">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h2 style="margin:0">Price surface — one per position</h2>
+      <button id="surface-refresh">Refresh</button>
+    </div>
+    <p class="muted" style="margin:10px 0 0;font-size:12px">
+      Net per-unit model value (American exercise, implied vol, same sign convention
+      as the charts: positive = debit, negative = credit) across underlying price and
+      date, from now until expiry — the far edge is the expiry payoff. Priced from
+      each leg's inputs captured at the last scan. Drag to rotate, scroll to zoom;
+      dashed floor lines mark the strikes, the yellow dot is the position now.
+      The IV slider reprices the surface with a parallel vol shift of ±25 points
+      around the position's current implied vol (legs floored at the 1% minimum);
+      Reset returns to the vol captured at the last scan.</p>
+    <div id="surfaces"><p class="muted" style="margin-top:12px">Loading…</p></div>
+  </div>
+</div>
+
+<div id="view-skew" style="display:none">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between; align-items:center">
+      <h2 style="margin:0">Skew watchlist</h2>
+      <div class="row" style="gap:8px">
+        <button id="skew-refresh">Refresh quotes</button>
+        <button class="danger" id="skew-clear">Clear all</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:1;min-width:220px">
+        <label>Symbols — one or many (AAPL, MSFT NVDA)</label>
+        <input id="skew-input" placeholder="AAPL, SPY, NVDA" style="width:100%">
+      </div>
+      <button class="primary" id="skew-add">Add</button>
+    </div>
+    <div id="skew-chips" class="row" style="gap:8px;margin-top:14px"></div>
+    <p class="metric-note">
+      One option-chain call per symbol, cached for a few minutes — quotes refresh
+      only when you ask, not on a timer. Click a symbol to focus the per-symbol
+      charts below. Up to 8 symbols.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Front-expiry skew — every symbol</h2>
+    <div style="overflow-x:auto">
+      <table id="skew-summary" style="min-width:860px">
+        <thead><tr>
+          <th>Symbol</th><th class="num">Spot</th><th>Front expiry</th><th class="num">DTE</th>
+          <th class="num">ATM IV</th><th class="num">25Δ put</th><th class="num">25Δ call</th>
+          <th class="num">25Δ RR</th><th class="num">25Δ fly</th>
+          <th class="num">Slope</th><th class="num">Term</th><th>Shape</th>
+        </tr></thead>
+        <tbody><tr><td colspan="12" class="muted">No symbols yet — add one above.</td></tr></tbody>
+      </table>
+    </div>
+    <p class="metric-note">
+      <code>ATM IV</code> implied vol interpolated at the money ·
+      <code>25Δ RR</code> risk reversal, IV of the 25-delta put less the 25-delta
+      call — positive means downside puts are bid over equidistant calls ·
+      <code>25Δ fly</code> butterfly, the 25-delta wings' average less ATM —
+      positive means both tails are bid, a convex smile ·
+      <code>Slope</code> vol points added per 10% move down in strike ·
+      <code>Term</code> back-month ATM vol less front-month — positive is
+      contango, negative is an event or stress premium in the front.
+      All figures are volatility points.</p>
+  </div>
+
+  <div class="panel">
+    <h2>25-delta risk reversal by symbol</h2>
+    <div class="key">
+      <span><i style="background:var(--skew-up)"></i>puts bid over calls (downside skew)</span>
+      <span><i style="background:var(--skew-down)"></i>calls bid over puts (upside skew)</span>
+    </div>
+    <div class="chart-wrap" id="skew-rr-wrap" style="height:260px"><canvas id="skew-rr"></canvas></div>
+    <p class="metric-note">The single number for "which way is this name skewed, and
+      how hard". Bars are the front expiry named in the table above.</p>
+  </div>
+
+  <div class="panel">
+    <h2>ATM implied-vol term structure</h2>
+    <div class="chart-wrap" style="height:320px"><canvas id="skew-term"></canvas></div>
+    <p class="metric-note">At-the-money vol by maturity, log-spaced so the front
+      weeks stay readable. An upward line is contango — the ordinary shape; a
+      humped or falling front is a dated event (earnings, a ruling) priced into
+      one expiry.</p>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between; align-items:center">
+      <h2 style="margin:0">Skew curve by expiry — <span id="skew-focus-name">—</span></h2>
+      <div class="seg" id="skew-focus-seg"></div>
+    </div>
+    <div class="chart-wrap" style="height:360px;margin-top:12px"><canvas id="skew-curve"></canvas></div>
+    <p class="metric-note">Implied vol against strike as a percentage of spot, one
+      line per expiry, near-dated lightest. Out-of-the-money quotes only — puts
+      left of the money, calls right of it — which is where each quote is all
+      time value and the skew actually lives. A curve tilted down to the right is
+      the equity smirk: crash protection costs more than the same distance of
+      upside.</p>
+    <details class="pts" id="skew-curve-table">
+      <summary>Show the front curve as a table</summary>
+      <div style="overflow-x:auto;margin-top:10px"></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2>Implied-vol surface — <span id="skew-surface-name">—</span></h2>
+    <div id="skew-surface" style="height:520px"></div>
+    <p class="metric-note">The same curves stacked across maturity: strike (as a
+      percentage of spot) × days to expiry × implied vol. Drag to rotate, scroll
+      to zoom. The left-to-right tilt is skew, the front-to-back tilt is the term
+      structure, and a twist between them is skew that flattens or steepens as
+      you go out in time.</p>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between; align-items:center">
+      <h2 style="margin:0">Measured history — <span id="skew-hist-name">—</span></h2>
+      <div class="seg" id="skew-hist-seg">
+        <button data-d="7">7D</button>
+        <button data-d="30" class="active">30D</button>
+        <button data-d="90">90D</button>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:300px;margin-top:12px"><canvas id="skew-hist"></canvas></div>
+    <p class="metric-note">Every load of this tab records the front-expiry
+      measures of each watchlist symbol, so the history fills in as you use it —
+      there is no backfill of skew from before the first look. Repeat loads
+      within a few minutes are not re-recorded.</p>
+  </div>
+</div>
+
+<div id="view-help" style="display:none">
+  <div class="panel">
+    <h2>Vol skew API</h2>
+    <p class="help-note">
+      Everything the <strong>Vol skew</strong> tab charts is also readable over a
+      versioned HTTP API, so a notebook, a spreadsheet or another service can pull
+      the same numbers without a browser session: the out-of-the-money implied-vol
+      curve per expiration, its 25-delta shape measures, the ATM term structure,
+      the IV surface grid and the recorded history.</p>
+    <p class="help-note">
+      The API is <strong>read-only</strong> — every route is a <code>GET</code>.
+      Editing the watchlist stays in the app, so a key that leaks can read
+      analytics but cannot change what is tracked or spend the quote quota on new
+      symbols.</p>
+    <div class="row" style="gap:10px;margin-top:14px;align-items:center">
+      <span class="badge" id="api-base-badge">Base URL: <span class="mono" id="api-base">…</span></span>
+      <span class="badge" id="api-key-badge">checking key auth…</span>
+      <span class="badge" id="api-rate-badge">rate limit: —</span>
+      <span class="badge" id="api-cache-badge">chain cache: —</span>
+      <div class="grow"></div>
+      <button id="api-copy-base">Copy base URL</button>
+      <a id="api-openapi-link" href="/api/v1/openapi.json" target="_blank"
+         style="color:var(--muted);text-decoration:none;font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:8px">OpenAPI spec ↗</a>
+    </div>
+    <p class="metric-note">All volatility figures are decimals, not percentages:
+      <code>0.2431</code> is 24.31 vol points. Times are UTC ISO-8601. Any measure
+      whose inputs were missing comes back <code>null</code> — never extrapolated.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Authentication</h2>
+    <p class="help-note">
+      Send an API key one of three ways — a header, a bearer token, or a query
+      parameter for tools that cannot set headers:</p>
+    <pre class="code" id="api-auth-example">…</pre>
+    <p class="help-note" style="margin-top:14px">
+      Keys are configured on the server in the <code>SKEW_API_KEYS</code>
+      environment variable, comma- or space-separated, so several clients can hold
+      their own key and any one of them can be rotated on its own:</p>
+    <pre class="code">SKEW_API_KEYS=live-key-for-the-notebook,live-key-for-the-dashboard
+SKEW_API_RATE_PER_MIN=60      # per key, per minute; 0 disables the limit</pre>
+    <p class="metric-note">A logged-in browser session is accepted too, which is
+      how the <strong>Try it</strong> buttons below run without a key. If no keys
+      are configured the API answers <code>503 not_configured</code> to anonymous
+      callers, so programmatic access is off until you switch it on.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Endpoints</h2>
+    <p class="help-note">Paths are relative to the base URL above. Anywhere
+      <code>symbols</code> is accepted it may be a comma- or space-separated list
+      (<code>AAPL,SPY</code>); leave it off and the saved watchlist is used.</p>
+    <div id="api-endpoints"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Response fields</h2>
+    <div style="overflow-x:auto">
+      <table style="min-width:640px">
+        <thead><tr><th>Field</th><th>Where</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>spot</code></td><td>every payload</td>
+            <td>Underlying price, taken from put-call parity on the same chain when possible.</td></tr>
+          <tr><td><code>atm_iv</code></td><td>summary · curve · term</td>
+            <td>Implied vol interpolated at log-moneyness 0.</td></tr>
+          <tr><td><code>iv25p</code> / <code>iv25c</code></td><td>summary · curve</td>
+            <td>IV interpolated at 25-delta on the put and call wings.</td></tr>
+          <tr><td><code>rr25</code></td><td>summary · curve · history</td>
+            <td>Risk reversal, <code>iv25p − iv25c</code>. Positive is the ordinary
+              equity smirk: downside puts bid over equidistant calls.</td></tr>
+          <tr><td><code>fly25</code></td><td>summary · curve · history</td>
+            <td>Butterfly, the 25-delta wings' average less ATM. Positive is a convex
+              smile — both tails bid relative to the body.</td></tr>
+          <tr><td><code>slope</code></td><td>summary · curve</td>
+            <td>Least-squares dIV/d(log-moneyness) near the money.</td></tr>
+          <tr><td><code>term_slope</code></td><td>summary · term · history</td>
+            <td>Back-month ATM vol less front-month. Positive is contango; negative
+              usually means an event priced into the front.</td></tr>
+          <tr><td><code>shape</code></td><td>summary · /skew</td>
+            <td><code>put skew</code>, <code>call skew</code>, <code>smile</code>,
+              <code>flat</code> or <code>n/a</code> — the front curve classified at
+              a 2-vol-point threshold.</td></tr>
+          <tr><td><code>points[]</code></td><td>/skew · curve</td>
+            <td>One out-of-the-money quote per strike: <code>strike</code>,
+              <code>moneyness</code>, <code>log_moneyness</code>, <code>iv</code>,
+              <code>delta</code>, <code>bid</code>/<code>ask</code>/<code>mid</code>,
+              <code>spread_pct</code>, <code>volume</code>, <code>open_interest</code>.</td></tr>
+          <tr><td><code>surface</code></td><td>/skew · surface</td>
+            <td><code>moneyness[]</code> × <code>dte[]</code> axes with
+              <code>iv[expiry][moneyness]</code>; <code>null</code> where a date's
+              strikes ran out.</td></tr>
+          <tr><td><code>cached</code></td><td>every payload</td>
+            <td><code>true</code> when the chain came from the cache rather than a
+              fresh quote call.</td></tr>
+          <tr><td><code>error</code></td><td>per symbol</td>
+            <td>Set when one symbol failed; the other symbols in the same request
+              still return normally.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Examples</h2>
+    <div class="code-head"><h3>curl — the compact summary</h3>
+      <button class="copy" data-copy="ex-curl">Copy</button></div>
+    <pre class="code" id="ex-curl">…</pre>
+    <div class="code-head"><h3>Python — poll the watchlist</h3>
+      <button class="copy" data-copy="ex-py">Copy</button></div>
+    <pre class="code" id="ex-py">…</pre>
+    <div class="code-head"><h3>pandas — a curve or the history straight into a DataFrame</h3>
+      <button class="copy" data-copy="ex-pandas">Copy</button></div>
+    <pre class="code" id="ex-pandas">…</pre>
+    <div class="code-head"><h3>JavaScript</h3>
+      <button class="copy" data-copy="ex-js">Copy</button></div>
+    <pre class="code" id="ex-js">…</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Errors, limits and cost</h2>
+    <div style="overflow-x:auto">
+      <table style="min-width:560px">
+        <thead><tr><th>Status</th><th>code</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td><code>400</code></td><td><code>bad_request</code></td>
+            <td>An unparseable parameter — a non-integer <code>days</code>, a
+              <code>format</code> that is not <code>json</code> or <code>csv</code>.</td></tr>
+          <tr><td><code>400</code></td><td><code>too_many_symbols</code></td>
+            <td>More symbols than the per-request cap.</td></tr>
+          <tr><td><code>401</code></td><td><code>unauthorized</code></td>
+            <td>No key presented, or the key does not match.</td></tr>
+          <tr><td><code>404</code></td><td><code>not_found</code></td>
+            <td>An expiration that was not fitted, or a symbol whose expiries
+              overlap too little to build a surface.</td></tr>
+          <tr><td><code>429</code></td><td><code>rate_limited</code></td>
+            <td>Over the per-key limit. The response carries
+              <code>Retry-After</code> in seconds.</td></tr>
+          <tr><td><code>502</code></td><td><code>upstream_error</code></td>
+            <td>The quote provider failed, or that symbol had no fittable chain.</td></tr>
+          <tr><td><code>503</code></td><td><code>not_configured</code></td>
+            <td>No keys are configured on this deployment.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="metric-note">
+      Errors are JSON: <code>{"error": "…", "code": "…"}</code>. Every response
+      carries <code>X-API-Version</code>.
+      <br>Cost: each <em>uncached</em> symbol is one option-chain call. Chains are
+      cached for the interval shown at the top of this tab, so ordinary polling is
+      free — only <code>refresh=1</code> forces new quotes, and skew moves slowly
+      enough that it rarely earns its cost. Poll
+      <code>/skew/summary</code> rather than <code>/skew</code>: same measures, a
+      fraction of the payload. <code>/skew/history</code> never calls the provider
+      at all.
+      <br>Reads through the API append to the measured history exactly as the Vol
+      skew tab does, so a scheduled poll keeps the history chart filling in.</p>
+  </div>
+</div>
+</main>
+
+<div class="modal" id="import-modal"><div class="box">
+  <h2 style="color:var(--accent);font-size:12px;letter-spacing:.12em;text-transform:uppercase">Import options from screenshot</h2>
+  <div id="import-body"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px">
+    <button onclick="closeModal()">Cancel</button>
+    <button class="primary" id="import-confirm">Add selected</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let curRange = "5d", importCandidates = [], marketOpen = false;
+
+const PALETTE = ["#00c8ff","#22c55e","#eab308","#f472b6","#a78bfa","#fb923c","#34d399","#60a5fa","#f87171"];
+
+// A scan gap larger than this marks a market-closed period (overnight / weekend).
+// The two sessions are drawn adjacent (closed time compressed out) with a
+// vertical gray divider at the boundary.
+const SCAN_INTERVAL_MIN = {{ interval }};
+const GAP_MS = SCAN_INTERVAL_MIN * 60000 * 2.5;
+
+function toast(msg, ms=2600){ const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'), ms); }
+
+async function api(url, opts){ const r=await fetch(url, opts);
+  if(r.status===401){ window.location='/login'; throw new Error('Unauthorized'); }
+  const d=await r.json();
+  if(!r.ok) throw new Error(d.error||('HTTP '+r.status)); return d; }
+
+// ── Status ─────────────────────────────────────────────
+async function refreshStatus(){
+  try{ const s=await api('/api/status');
+    marketOpen = !!s.market_open;
+    $('mkt').innerHTML = `<span class="dot ${marketOpen?'open':'closed'}"></span>Market ${marketOpen?'open':'closed'}`;
+    $('last').textContent = 'last scan: ' + (s.last_run ? new Date(s.last_run).toLocaleString() : '—');
+    // Don't call Alpha Vantage while closed — disable the manual scan button.
+    const sb=$('scan-now');
+    sb.disabled = !marketOpen;
+    sb.title = marketOpen ? 'Scan now' : 'Market closed — scanning paused to save API calls';
+  }catch(e){}
+}
+
+// ── Contracts ──────────────────────────────────────────
+async function loadContracts(){
+  const {contracts} = await api('/api/contracts');
+  $('count').textContent = contracts.length;
+  const tb=$('rows');
+  if(!contracts.length){ tb.innerHTML='<tr><td colspan="9" class="muted">No contracts yet.</td></tr>'; return; }
+  // Cost basis is a single value per strategy — take the one leg that carries it.
+  const cbByStrat={};
+  contracts.forEach(c=>{ const g=c.strategy||c.symbol;
+    if(c.cost_basis!=null && cbByStrat[g]==null) cbByStrat[g]=+c.cost_basis; });
+  const seen=new Set();
+  tb.innerHTML = contracts.map(c=>{
+    const g=c.strategy||c.symbol;
+    const firstOfStrat=!seen.has(g); seen.add(g);
+    const short = c.side==='short';
+    const pos = (short?'−':'+')+(+c.quantity||1);
+    const cbCell = firstOfStrat
+      ? `<input class="cb-input" data-strategy="${g.replace(/"/g,'&quot;')}" type="number" step="0.01"
+           value="${cbByStrat[g]??''}" placeholder="—" style="width:78px;text-align:right"
+           title="One cost basis for the whole ${g} strategy">`
+      : `<span class="muted" style="opacity:.35" title="uses the strategy's cost basis">↑</span>`;
+    return `<tr>
+    <td><strong>${g}</strong></td>
+    <td>${c.contract_id||c.label}</td>
+    <td><span class="tag ${short?'put':'call'}">${short?'SHORT':'LONG'}</span></td>
+    <td class="num">${pos}</td>
+    <td><span class="tag ${c.option_type}">${c.option_type.toUpperCase()}</span></td>
+    <td class="num">${(+c.strike).toLocaleString()}</td>
+    <td>${c.expiration}</td>
+    <td class="num">${cbCell}</td>
+    <td class="num"><button data-del="${c.id}">✕</button></td>
+  </tr>`;}).join('');
+  tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    await api('/api/contracts/'+b.dataset.del,{method:'DELETE'}); await refreshAll(); toast('Removed.');
+  });
+}
+
+async function addContract(){
+  const body={ symbol:$('f-symbol').value, option_type:$('f-type').value,
+    strike:$('f-strike').value, expiration:$('f-exp').value, strategy:$('f-strategy').value,
+    side:$('f-side').value, quantity:$('f-qty').value };
+  if(!body.symbol||!body.strike||!body.expiration){ toast('Fill symbol, strike, expiration.'); return; }
+  try{ await api('/api/contracts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    $('f-symbol').value=$('f-strike').value=''; await refreshAll(); toast('Contract added.');
+  }catch(e){ toast(e.message); }
+}
+
+// ── Charts (one per strategy) ──────────────────────────
+let charts = {};   // strategy name -> Chart instance
+
+// Draw a vertical gray divider at each market-closed boundary (chart.$boundaries
+// holds the category indices where a new session starts).
+Chart.register({
+  id:'sessionDividers',
+  afterDatasetsDraw(chart){
+    const bs = (chart.options.plugins.sessionDividers || {}).boundaries || [];
+    if(!bs.length) return;
+    const x=chart.scales.x, {top,bottom}=chart.chartArea, ctx=chart.ctx;
+    ctx.save(); ctx.strokeStyle='rgba(160,170,185,0.7)'; ctx.lineWidth=1;
+    bs.forEach(i=>{
+      const px=(x.getPixelForValue(i-1)+x.getPixelForValue(i))/2;
+      ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, bottom); ctx.stroke();
+    });
+    ctx.restore();
+  }
+});
+
+function fmtLabel(iso){
+  return new Date(iso).toLocaleString([], {month:'numeric', day:'numeric', hour:'numeric', minute:'2-digit'});
+}
+
+function chartOptions(){
+  return {
+    responsive:true, maintainAspectRatio:false, animation:false,
+    interaction:{ mode:'index', intersect:false },
+    scales:{
+      x:{ type:'category',
+          ticks:{ color:'#8b98a8', maxRotation:0, autoSkip:true, maxTicksLimit:8,
+            callback:function(v){ return fmtLabel(this.getLabelForValue(v)); } },
+          grid:{ color:'rgba(255,255,255,.04)' } },
+      yPrice:{ position:'left', title:{display:true,text:'Net strategy price ($)',color:'#8b98a8'},
+          ticks:{ color:'#8b98a8' }, grid:{ color:'rgba(255,255,255,.05)' } },
+      yVol:{ position:'right', title:{display:true,text:'Volume (Σ legs)',color:'#8b98a8'},
+          ticks:{ color:'#8b98a8' }, grid:{ drawOnChartArea:false }, beginAtZero:true },
+    },
+    plugins:{
+      legend:{ labels:{ color:'#e6edf3', boxWidth:12, filter:(item)=>!item.text.startsWith('·') } },
+      tooltip:{ callbacks:{ title:(items)=> items.length ? new Date(items[0].label).toLocaleString() : '' } },
+    },
+  };
+}
+
+// Format a signed net price: + is a debit (you pay), - is a credit (you receive).
+function fmtNet(v){ return v>=0 ? '$'+v.toFixed(2)+' Dr' : '$'+(-v).toFixed(2)+' Cr'; }
+
+function netSummary(st){
+  const p = st.price||[]; const last = p[p.length-1];
+  const cb = st.cost_basis!=null ? ` · cost ${fmtNet(st.cost_basis)}` : '';
+  if(!last) return 'no quotes yet'+cb;
+  return `mid ${fmtNet(last.mid)} · buy ${fmtNet(last.buy)} · sell ${fmtNet(last.sell)}${cb}`;
+}
+
+// Build a category-axis chart: sessions are drawn adjacent (no time gap), with
+// boundary indices where the market was closed between two consecutive scans.
+function buildChart(st){
+  const price = st.price||[], vol = st.combined_volume||[], proj = st.projection||[];
+  const projMap={}; proj.forEach(p=>projMap[p.t]=p);
+  const labels = [...new Set([...price.map(p=>p.t), ...vol.map(p=>p.t),
+                              ...proj.map(p=>p.t)])].sort();
+  const priceMap={}; price.forEach(p=>priceMap[p.t]=p);
+  const volMap={};  vol.forEach(p=>volMap[p.t]=p.vol);
+
+  const line=(key,label,color,dash,w)=>({
+    label, yAxisID:'yPrice', type:'line', tension:.2,
+    borderColor:color, backgroundColor:'transparent', borderWidth:w,
+    borderDash:dash, pointRadius:0, spanGaps:true,
+    data: labels.map(t=> priceMap[t] ? priceMap[t][key] : null),
+  });
+  const datasets = [
+    line('buy','Buy (to open)','#ef4444',[5,3],1.5),
+    line('mid','Net mid','#00c8ff',[],2.5),
+    line('sell','Sell (to close)','#22c55e',[5,3],1.5),
+    line('model','Black-Scholes','#a855f7',[6,3],2),
+    { label:'Combined volume', yAxisID:'yVol', type:'line', tension:.2,
+      borderColor:'rgba(139,152,168,.9)', backgroundColor:'rgba(139,152,168,.10)',
+      borderWidth:1.5, pointRadius:0, spanGaps:true, fill:true,
+      data: labels.map(t=> volMap[t]!=null ? volMap[t] : null) },
+  ];
+  // Forward projection (theta decay) + ±1σ underlying band. The line and band
+  // are anchored to the last actual Black-Scholes value so they emanate from it.
+  if(proj.length){
+    let anchor=null;
+    for(let i=price.length-1;i>=0;i--){ if(price[i].model!=null){ anchor=price[i]; break; } }
+    const projAt=(t,key)=> (anchor && t===anchor.t) ? anchor.model
+                          : (projMap[t] ? projMap[t][key] : null);
+    // Band edges first (lo then hi) so the hi dataset can fill down to lo.
+    datasets.push(
+      { label:'·projlo', yAxisID:'yPrice', type:'line', tension:.2,
+        borderColor:'transparent', pointRadius:0, spanGaps:true,
+        data: labels.map(t=>projAt(t,'proj_lo')) },
+      { label:'±1σ range', yAxisID:'yPrice', type:'line', tension:.2, fill:'-1',
+        borderColor:'rgba(168,85,247,.25)', backgroundColor:'rgba(168,85,247,.10)',
+        borderWidth:1, pointRadius:0, spanGaps:true,
+        data: labels.map(t=>projAt(t,'proj_hi')) },
+      { label:'BS projection', yAxisID:'yPrice', type:'line', tension:.2,
+        borderColor:'#a855f7', backgroundColor:'transparent', borderWidth:1.5,
+        borderDash:[2,3], pointRadius:0, spanGaps:true,
+        data: labels.map(t=>projAt(t,'proj')) },
+    );
+  }
+  // Pale, low-visibility cost-basis reference lines spanning all labels.
+  const cb = st.cost_basis;
+  if(cb!=null && labels.length){
+    const ref=(y,label,alpha,dash)=>({ label, yAxisID:'yPrice', type:'line',
+      borderColor:`rgba(230,237,243,${alpha})`, borderWidth:1, borderDash:dash,
+      pointRadius:0, spanGaps:true, data: labels.map(()=>y) });
+    // '·'-prefixed labels are hidden from the legend (see chartOptions filter).
+    datasets.push(
+      ref(cb,'Cost basis',0.45,[]),
+      ref(cb*1.10,'±10%',0.22,[4,4]), ref(cb*0.90,'·10',0.22,[4,4]),
+      ref(cb*1.50,'±50%',0.13,[2,4]), ref(cb*0.50,'·50',0.13,[2,4]),
+    );
+  }
+  // Session dividers within history; one seam divider where projection starts.
+  const projStart = labels.findIndex(t=>projMap[t]);
+  const lastHist = projStart===-1 ? labels.length : projStart;
+  const boundaries=[];
+  for(let i=1;i<lastHist;i++){
+    if(new Date(labels[i]) - new Date(labels[i-1]) > GAP_MS) boundaries.push(i);
+  }
+  if(projStart>0) boundaries.push(projStart);
+  return {labels, datasets, boundaries};
+}
+
+async function loadChart(){
+  const d = await api('/api/series?range='+curRange);
+  const wrap = $('charts');
+  const names = d.strategies.map(s=>s.name);
+
+  if(!names.length){
+    Object.values(charts).forEach(c=>c.destroy()); charts={};
+    wrap.innerHTML = '<p class="muted">No data yet — add contracts and scan.</p>';
+    return;
+  }
+  if(wrap.querySelector('p.muted')) wrap.innerHTML='';
+
+  // Remove panels for strategies that no longer exist.
+  Object.keys(charts).forEach(name=>{
+    if(!names.includes(name)){ charts[name].destroy(); delete charts[name];
+      const el=document.getElementById('panel-'+cssId(name)); if(el) el.remove(); }
+  });
+
+  d.strategies.forEach(st=>{
+    const id = cssId(st.name);
+    let panel = document.getElementById('panel-'+id);
+    const sub = `· ${st.legs.length} leg(s) · <span style="color:#c9d4e0">${netSummary(st)}</span>`;
+    if(!panel){
+      panel = document.createElement('div');
+      panel.id = 'panel-'+id;
+      panel.style.marginTop = '18px';
+      panel.innerHTML = `<div style="font-size:13px;font-weight:600;margin-bottom:6px">
+        ${st.name} <span class="muted sub" style="font-weight:400">${sub}</span></div>
+        <div class="chart-wrap" style="height:320px"><canvas id="cv-${id}"></canvas></div>`;
+      wrap.appendChild(panel);
+    } else {
+      panel.querySelector('span.sub').innerHTML = sub;
+    }
+    const built = buildChart(st);
+    if(charts[st.name]){
+      const c=charts[st.name];
+      c.data.labels = built.labels;
+      c.data.datasets = built.datasets;
+      c.options.plugins.sessionDividers = { boundaries: built.boundaries };
+      c.update();
+    } else {
+      const opts = chartOptions();
+      opts.plugins.sessionDividers = { boundaries: built.boundaries };
+      charts[st.name] = new Chart(document.getElementById('cv-'+id),
+        { data:{ labels: built.labels, datasets: built.datasets }, options: opts });
+    }
+  });
+}
+
+function cssId(s){ return s.replace(/[^a-zA-Z0-9]/g,'_'); }
+
+async function loadHolidays(){
+  try{
+    const {holidays}=await api('/api/holidays');
+    const tb=$('holiday-rows');
+    if(!holidays.length){ tb.innerHTML='<tr><td class="muted">None scheduled.</td></tr>'; return; }
+    const fmt=d=>new Date(d+'T00:00:00').toLocaleDateString([], {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+    tb.innerHTML=holidays.map(h=>`<tr><td style="white-space:nowrap">${fmt(h.date)}</td>
+      <td class="muted">${h.name}</td></tr>`).join('');
+  }catch(e){}
+}
+
+async function refreshAll(){ await Promise.all([loadContracts(), refreshStatus()]); await loadChart(); }
+
+// ── Snapshot import ────────────────────────────────────
+function processBlob(blob){
+  const zone=$('paste-zone'); zone.classList.add('processing');
+  $('paste-text').textContent='Analyzing screenshot with AI…';
+  const reader=new FileReader();
+  reader.onload=()=>sendScreenshot(reader.result);
+  reader.readAsDataURL(blob);
+}
+async function sendScreenshot(dataUrl){
+  const zone=$('paste-zone');
+  try{
+    const d=await api('/api/import-screenshot',{method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({image:dataUrl})});
+    if(!d.contracts || !d.contracts.length){ toast('No options detected in the screenshot.'); }
+    else showImportModal(d.contracts);
+  }catch(e){ toast('Import failed: '+e.message); }
+  finally{ zone.classList.remove('processing');
+    $('paste-text').textContent='📋 Paste an options screenshot (⌘V), drag an image here, or click to upload'; }
+}
+function showImportModal(items){
+  importCandidates=items;
+  const symbols=[...new Set(items.map(c=>c.symbol))].join('/');
+  $('import-body').innerHTML =
+    `<label>Strategy name (all imported legs go into this strategy)</label>
+     <input id="import-strategy" value="${symbols}" style="width:100%;margin-bottom:12px">
+     <p class="muted" style="margin:0 0 6px">Detected ${items.length} option contract(s):</p>`+
+    items.map((c,i)=>{
+      const q = Number(c.quantity); const short = q<0;
+      return `<label style="display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--text)">
+      <input type="checkbox" data-i="${i}" checked>
+      <select data-side="${i}" style="padding:2px 4px">
+        <option value="long" ${short?'':'selected'}>Long</option>
+        <option value="short" ${short?'selected':''}>Short</option>
+      </select>
+      ×<input data-qty="${i}" type="number" min="1" value="${Math.abs(q)||1}" style="width:52px;padding:2px 4px">
+      ${c.symbol} ${c.expiration} ${(+c.strike)||'?'} ${(c.option_type||'').toUpperCase()}</label>`;}).join('');
+  $('import-modal').classList.add('show');
+}
+function closeModal(){ $('import-modal').classList.remove('show'); }
+$('import-confirm').onclick=async()=>{
+  const chosen=[...document.querySelectorAll('#import-body input[data-i]:checked')].map(cb=>{
+    const i=cb.dataset.i;
+    const side=document.querySelector(`[data-side="${i}"]`).value;
+    const qty=document.querySelector(`[data-qty="${i}"]`).value;
+    return {...importCandidates[i], side, quantity:qty};
+  });
+  if(!chosen.length){ closeModal(); return; }
+  const strategy=($('import-strategy').value||'').trim();
+  const d=await api('/api/contracts/bulk',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contracts:chosen, strategy})});
+  closeModal(); await refreshAll(); toast('Added '+d.added+' contract(s).');
+};
+
+// ── View tabs ──────────────────────────────────────────
+// Tab panes are #view-<name>; the heavy tabs build themselves on first open.
+let surfacesLoaded=false, skewLoaded=false, helpLoaded=false;
+const VIEWS = ['tracker','surface','skew','help'];
+function showView(v){
+  VIEWS.forEach(name=> $('view-'+name).style.display = name===v ? '' : 'none');
+  document.querySelectorAll('#view-tabs button').forEach(b=>
+    b.classList.toggle('active', b.dataset.v===v));
+  // Lazy: Plotly (~3.5 MB) and the option-chain calls only happen on first open.
+  if(v==='surface' && !surfacesLoaded){ surfacesLoaded=true; loadSurfaces(); }
+  if(v==='skew' && !skewLoaded){ skewLoaded=true; initSkew(); }
+  if(v==='help' && !helpLoaded){ helpLoaded=true; initHelp(); }
+}
+
+// ── Price surface tab ──────────────────────────────────
+document.querySelectorAll('#view-tabs button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+
+function loadPlotly(){
+  return window.Plotly ? Promise.resolve() : new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js';
+    s.onload=res; s.onerror=()=>rej(new Error('could not load Plotly'));
+    document.head.appendChild(s);
+  });
+}
+
+async function loadSurfaces(){
+  const wrap=$('surfaces');
+  wrap.innerHTML='<p class="muted" style="margin-top:12px">Loading…</p>';
+  try{
+    const [d]=await Promise.all([api('/api/surface'), loadPlotly()]);
+    if(!d.strategies.length){
+      wrap.innerHTML='<p class="muted" style="margin-top:12px">No positions yet — add contracts on the Tracker tab.</p>';
+      return;
+    }
+    wrap.innerHTML='';
+    d.strategies.forEach(st=>{
+      const box=document.createElement('div');
+      box.style.marginTop='18px';
+      const legTxt=st.legs.map(l=>l.label).join(' · ');
+      box.innerHTML=`<div style="font-size:13px;font-weight:600;margin-bottom:6px">${st.name}
+        <span class="muted" style="font-weight:400">· ${legTxt}</span></div>`;
+      const plot=document.createElement('div');
+      if(st.error){
+        plot.innerHTML=`<p class="muted" style="margin:4px 0 0">${st.error}</p>`;
+        box.appendChild(plot); wrap.appendChild(box); return;
+      }
+      box.appendChild(volControls(st, plot));
+      plot.style.height='480px';
+      box.appendChild(plot); wrap.appendChild(box);
+      renderSurface(plot, st);
+    });
+  }catch(e){ wrap.innerHTML=`<p class="muted" style="margin-top:12px">Failed to load surfaces: ${e.message}</p>`; }
+}
+
+// Per-position IV slider: centered on the vol captured at the last scan,
+// ±25 vol points, clamped below at the model's minimum vol. Moving it
+// reprices the surface server-side (parallel shift, per-leg skew preserved);
+// Reset snaps back to the captured vol instantly from the cached original.
+function volControls(st, plot){
+  const vol0=st.vol, lo=Math.max(st.min_vol||0.01, vol0-0.25), hi=vol0+0.25;
+  const row=document.createElement('div');
+  row.className='row';
+  row.style.cssText='align-items:center;gap:10px;margin:0 0 6px';
+  row.innerHTML=`<span class="muted" style="font-size:11px">IV</span>
+    <input type="range" min="${lo.toFixed(4)}" max="${hi.toFixed(4)}" step="0.005"
+      value="${vol0}" style="flex:1;max-width:340px;accent-color:var(--accent)">
+    <span class="vol-read" style="font-variant-numeric:tabular-nums;font-size:12px;min-width:110px"></span>
+    <button style="padding:4px 10px;font-size:12px">Reset</button>`;
+  const slider=row.querySelector('input'),
+        read=row.querySelector('.vol-read'),
+        btn=row.querySelector('button');
+  const orig={...st};   // unshifted surface, for instant reset
+  let seq=0, timer=null;
+  const fmt=v=>{
+    const d=v-vol0;
+    return (v*100).toFixed(1)+'%'+(Math.abs(d)<0.0005?' (current)'
+      :` (${d>0?'+':'−'}${Math.abs(d*100).toFixed(1)} pts)`);
+  };
+  read.textContent=fmt(vol0);
+  async function reprice(shift){
+    const mySeq=++seq;
+    try{
+      const d=await api('/api/surface?strategy='+encodeURIComponent(st.name)
+                        +'&vol_shift='+shift.toFixed(4));
+      const ns=d.strategies&&d.strategies[0];
+      if(mySeq!==seq || !ns || ns.error) return;  // stale or vanished
+      renderSurface(plot, ns);
+    }catch(e){ if(mySeq===seq) toast('Reprice failed: '+e.message); }
+  }
+  slider.oninput=()=>{
+    const v=parseFloat(slider.value);
+    read.textContent=fmt(v);
+    clearTimeout(timer);
+    timer=setTimeout(()=>reprice(v-vol0), 250);
+  };
+  btn.onclick=()=>{
+    clearTimeout(timer); seq++;           // drop any in-flight reprice
+    slider.value=vol0; read.textContent=fmt(vol0);
+    renderSurface(plot, orig);
+  };
+  return row;
+}
+
+function renderSurface(el, st){
+  const axis={ gridcolor:'#1e2836', zerolinecolor:'#1e2836', color:'#8b98a8',
+    showbackground:true, backgroundcolor:'#0f141c' };
+  const traces=[{
+    type:'surface', x:st.dates, y:st.spots, z:st.values,
+    // Diverging around $0 in the app's palette: credit red → neutral → debit green.
+    colorscale:[[0,'#ef4444'],[0.5,'#2a3546'],[1,'#22c55e']], cmid:0,
+    colorbar:{ tickprefix:'$', tickfont:{color:'#8b98a8', size:10},
+      outlinewidth:0, len:.7, thickness:14 },
+    contours:{ z:{ show:true, usecolormap:true, project:{z:true} } },
+    hovertemplate:'%{x}<br>underlying $%{y:.2f}<br>value $%{z:.2f}<extra></extra>',
+  }];
+  // Yellow dot: the position right now (today's column, spot row nearest the
+  // live underlying).
+  let yi=0;
+  st.spots.forEach((s,i)=>{ if(Math.abs(s-st.spot)<Math.abs(st.spots[yi]-st.spot)) yi=i; });
+  traces.push({ type:'scatter3d', mode:'markers',
+    x:[st.dates[0]], y:[st.spots[yi]], z:[st.values[yi][0]],
+    marker:{size:5, color:'#eab308'}, showlegend:false,
+    hovertemplate:'now · underlying $%{y:.2f} · $%{z:.2f}<extra></extra>' });
+  // Dashed strike guides along the floor.
+  const zmin=Math.min(...st.values.map(r=>Math.min(...r)));
+  st.strikes.forEach(k=>{
+    if(k<st.spots[0]||k>st.spots[st.spots.length-1]) return;
+    traces.push({ type:'scatter3d', mode:'lines',
+      x:st.dates, y:st.dates.map(()=>k), z:st.dates.map(()=>zmin),
+      line:{color:'rgba(139,152,168,.65)', width:3, dash:'dash'},
+      hoverinfo:'skip', showlegend:false });
+  });
+  // Plotly.react (not newPlot) + uirevision: repricing from the vol slider
+  // swaps the data in place and keeps the user's camera angle.
+  Plotly.react(el, traces, {
+    paper_bgcolor:'transparent', font:{color:'#8b98a8', size:11},
+    margin:{l:0,r:0,t:8,b:0}, showlegend:false, uirevision:'keep',
+    scene:{ xaxis:{...axis, title:{text:'date'}},
+            yaxis:{...axis, title:{text:'underlying ($)'}},
+            zaxis:{...axis, title:{text:'net value ($)'}},
+            camera:{eye:{x:1.7,y:-1.7,z:0.7}}, uirevision:'keep' },
+  }, {displaylogo:false, responsive:true});
+}
+$('surface-refresh').onclick=()=>loadSurfaces();
+
+// ── Vol skew tab ───────────────────────────────────────
+// Categorical series colors, in fixed slot order (validated for this surface
+// against colour-vision-deficiency and normal-vision separation floors). A
+// symbol keeps its slot for as long as it is on the watchlist, so removing one
+// symbol never repaints the others.
+const SKEW_SERIES = ['#3987e5','#d95926','#199e70','#c98500',
+                     '#d55181','#008300','#9085e9','#e66767'];
+// Single-hue sequential ramp for the ordered expiries, light (near) → dark
+// (far); stops short of the darkest steps so every line clears the surface.
+const SKEW_SEQ = ['#cde2fb','#b7d3f6','#9ec5f4','#86b6ef','#6da7ec',
+                  '#5598e7','#3987e5','#2a78d6','#256abf','#1c5cab','#184f95'];
+const SKEW_UP = '#e66767', SKEW_DOWN = '#3987e5';   // diverging poles
+const INK = '#e6edf3', INK_DIM = '#8b98a8', GRID = 'rgba(255,255,255,.055)';
+
+const skew = { data:[], colors:{}, focus:null, charts:{}, histDays:30,
+               surfaceReady:false };
+
+// vol decimals → volatility points, e.g. 0.0434 → "+4.3"
+const vp  = (v,sign=true) => v==null ? '—'
+  : (sign && v>0 ? '+' : '') + (v*100).toFixed(1);
+const ivp = v => v==null ? '—' : (v*100).toFixed(1)+'%';
+// Slope is dIV/d(log-moneyness); quote it as the vol points a 10% lower
+// strike adds, which is the way a trader reads a smirk.
+const slope10 = s => s==null ? null : -s*Math.log(1/0.9);
+
+function seqColors(n){
+  if(n<=1) return [SKEW_SEQ[Math.floor(SKEW_SEQ.length/2)]];
+  return Array.from({length:n}, (_,i)=>
+    SKEW_SEQ[Math.round(i*(SKEW_SEQ.length-1)/(n-1))]);
+}
+
+function destroySkewChart(key){
+  if(skew.charts[key]){ skew.charts[key].destroy(); delete skew.charts[key]; }
+}
+
+// A vertical dashed guide at a value on the x scale (the at-the-money line).
+Chart.register({
+  id:'atmLine',
+  afterDatasetsDraw(chart){
+    const cfg = chart.options.plugins.atmLine || {};
+    if(cfg.at==null) return;
+    const x=chart.scales.x, {top,bottom}=chart.chartArea, ctx=chart.ctx;
+    const px=x.getPixelForValue(cfg.at);
+    if(px<chart.chartArea.left || px>chart.chartArea.right) return;
+    ctx.save();
+    ctx.strokeStyle='rgba(230,237,243,.30)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(px,top); ctx.lineTo(px,bottom); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle=INK_DIM; ctx.font='10px sans-serif';
+    ctx.textAlign='center'; ctx.fillText(cfg.label||'', px, top-3);
+    ctx.restore();
+  }
+});
+
+// Crosshair on the line charts: the tooltip says what, this says where.
+Chart.register({
+  id:'crosshair',
+  afterDatasetsDraw(chart){
+    if(!(chart.options.plugins.crosshair||{}).enabled) return;
+    const act = chart.tooltip && chart.tooltip.getActiveElements
+      ? chart.tooltip.getActiveElements() : [];
+    if(!act.length) return;
+    const {top,bottom}=chart.chartArea, ctx=chart.ctx;
+    ctx.save(); ctx.strokeStyle='rgba(230,237,243,.22)'; ctx.lineWidth=1;
+    ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(act[0].element.x, top);
+    ctx.lineTo(act[0].element.x, bottom); ctx.stroke(); ctx.restore();
+  }
+});
+
+// Direct value labels just past each bar's data end — identity and magnitude
+// without a legend lookup.
+Chart.register({
+  id:'barLabels',
+  afterDatasetsDraw(chart){
+    const cfg = chart.options.plugins.barLabels || {};
+    if(!cfg.enabled) return;
+    const ctx=chart.ctx, meta=chart.getDatasetMeta(0);
+    ctx.save(); ctx.fillStyle=INK; ctx.font='600 11px sans-serif';
+    ctx.textBaseline='middle';
+    meta.data.forEach((bar,i)=>{
+      const v=chart.data.datasets[0].data[i];
+      if(v==null) return;
+      const pad = v>=0 ? 6 : -6;
+      ctx.textAlign = v>=0 ? 'left' : 'right';
+      ctx.fillText((v>0?'+':'')+v.toFixed(1), bar.x+pad, bar.y);
+    });
+    ctx.restore();
+  }
+});
+
+// Series name at the end of each line, for charts small enough to carry them.
+Chart.register({
+  id:'endLabels',
+  afterDatasetsDraw(chart){
+    const cfg = chart.options.plugins.endLabels || {};
+    if(!cfg.enabled) return;
+    const ctx=chart.ctx; ctx.save(); ctx.font='600 11px sans-serif';
+    ctx.textBaseline='middle'; ctx.textAlign='left';
+    chart.data.datasets.forEach((ds,di)=>{
+      const pts=chart.getDatasetMeta(di).data;
+      if(!pts.length || chart.getDatasetMeta(di).hidden) return;
+      const last=pts[pts.length-1];
+      if(last.x > chart.chartArea.right-4) return;
+      ctx.fillStyle=INK;
+      ctx.fillText(ds.label, last.x+7, last.y);
+    });
+    ctx.restore();
+  }
+});
+
+function skewScale(title, extra){
+  return Object.assign({ title:{display:true, text:title, color:INK_DIM},
+    ticks:{color:INK_DIM}, grid:{color:GRID},
+    border:{color:'rgba(255,255,255,.10)'} }, extra||{});
+}
+
+// ── Watchlist ──────────────────────────────────────────
+async function initSkew(){
+  await loadSkewChips();
+  await loadSkewData(false);
+}
+
+async function loadSkewChips(){
+  const {symbols} = await api('/api/skew/symbols');
+  // Colors are assigned by watchlist position and cached per symbol, so a
+  // symbol's color follows the symbol, not its rank in a filtered chart.
+  symbols.forEach((s,i)=>{ if(!skew.colors[s.symbol])
+    skew.colors[s.symbol]=SKEW_SERIES[i % SKEW_SERIES.length]; });
+  const wrap=$('skew-chips');
+  if(!symbols.length){
+    wrap.innerHTML='<span class="muted" style="font-size:12px">Watchlist is empty.</span>';
+    return [];
+  }
+  wrap.innerHTML=symbols.map(s=>`<span class="chip" data-sym="${s.symbol}">
+    <i class="swatch" style="background:${skew.colors[s.symbol]}"></i>${s.symbol}
+    <button class="x" data-rm="${s.symbol}" title="Remove ${s.symbol}">✕</button></span>`).join('');
+  wrap.querySelectorAll('.chip').forEach(c=>c.onclick=e=>{
+    if(e.target.dataset.rm) return;
+    setSkewFocus(c.dataset.sym);
+  });
+  wrap.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async e=>{
+    e.stopPropagation();
+    await api('/api/skew/symbols/'+encodeURIComponent(b.dataset.rm),{method:'DELETE'});
+    if(skew.focus===b.dataset.rm) skew.focus=null;
+    await loadSkewChips(); await loadSkewData(false);
+    toast('Removed '+b.dataset.rm+' from the skew watchlist.');
+  });
+  return symbols.map(s=>s.symbol);
+}
+
+async function loadSkewData(refresh){
+  const btn=$('skew-refresh'), label=btn.textContent;
+  btn.disabled=true; btn.textContent='Loading…';
+  try{
+    const d=await api('/api/skew'+(refresh?'?refresh=1':''));
+    skew.data=d.symbols||[];
+    const ok=skew.data.filter(s=>!s.error);
+    if(!skew.focus || !ok.some(s=>s.symbol===skew.focus))
+      skew.focus = ok.length ? ok[0].symbol : null;
+    renderSkewSummary();
+    renderSkewRR();
+    renderSkewTerm();
+    renderSkewFocus();
+    const failed=skew.data.filter(s=>s.error);
+    if(failed.length) toast(failed.map(s=>s.symbol+': '+s.error).join(' · '), 6000);
+  }catch(e){ toast('Skew load failed: '+e.message, 5000); }
+  finally{ btn.disabled=false; btn.textContent=label; }
+}
+
+function setSkewFocus(sym){
+  const row=skew.data.find(s=>s.symbol===sym);
+  if(!row || row.error){ toast(sym+': no usable chain to chart.'); return; }
+  skew.focus=sym;
+  renderSkewFocus();
+}
+
+// ── Summary table (also the accessible view of both comparison charts) ──
+function renderSkewSummary(){
+  const tb=$('skew-summary').querySelector('tbody');
+  if(!skew.data.length){
+    tb.innerHTML='<tr><td colspan="12" class="muted">No symbols yet — add one above.</td></tr>';
+    return;
+  }
+  const shapeTag={'put skew':['smirk','Put skew'], 'call skew':['callskew','Call skew'],
+                  'smile':['smile','Smile'], 'flat':['flat','Flat'], 'n/a':['na','n/a']};
+  const rows=[...skew.data].sort((a,b)=>
+    ((b.front&&b.front.rr25)??-9) - ((a.front&&a.front.rr25)??-9));
+  tb.innerHTML=rows.map(s=>{
+    const dot=`<i class="swatch" style="display:inline-block;width:9px;height:9px;border-radius:50%;
+      background:${skew.colors[s.symbol]||INK_DIM};margin-right:7px"></i>`;
+    if(s.error) return `<tr><td>${dot}<strong>${s.symbol}</strong></td>
+      <td colspan="11" class="muted">${s.error}</td></tr>`;
+    const f=s.front||{}, sl=slope10(f.slope);
+    const [cls,txt]=shapeTag[s.shape]||shapeTag['n/a'];
+    const focus = s.symbol===skew.focus ? ' style="background:rgba(0,200,255,.04)"' : '';
+    return `<tr${focus}>
+      <td>${dot}<strong>${s.symbol}</strong></td>
+      <td class="num">${s.spot!=null?'$'+(+s.spot).toFixed(2):'—'}</td>
+      <td>${f.expiration||'—'}</td>
+      <td class="num">${f.dte!=null?Math.round(f.dte):'—'}</td>
+      <td class="num">${ivp(f.atm_iv)}</td>
+      <td class="num">${ivp(f.iv25p)}</td>
+      <td class="num">${ivp(f.iv25c)}</td>
+      <td class="num">${vp(f.rr25)}</td>
+      <td class="num">${vp(f.fly25)}</td>
+      <td class="num">${sl==null?'—':vp(sl)}</td>
+      <td class="num">${vp(s.term_slope)}</td>
+      <td><span class="tag ${cls}">${txt}</span></td>
+    </tr>`;}).join('');
+}
+
+// ── Cross-symbol: 25Δ risk reversal (diverging bars) ───
+function renderSkewRR(){
+  const rows=skew.data.filter(s=>!s.error && s.front && s.front.rr25!=null)
+    .sort((a,b)=>b.front.rr25-a.front.rr25);
+  destroySkewChart('rr');
+  $('skew-rr-wrap').style.height = Math.max(160, 46+rows.length*34)+'px';
+  if(!rows.length) return;
+  const values=rows.map(s=>s.front.rr25*100);
+  skew.charts.rr=new Chart($('skew-rr'), {
+    type:'bar',
+    data:{ labels:rows.map(s=>s.symbol),
+      datasets:[{ label:'25Δ risk reversal',
+        data:values,
+        backgroundColor:values.map(v=>v>=0?SKEW_UP:SKEW_DOWN),
+        borderRadius:4, borderSkipped:'start',
+        barThickness:16, maxBarThickness:16 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:false,
+      // Headroom for the direct labels that sit past each bar end.
+      layout:{ padding:{ right:34, left:10 } },
+      scales:{
+        x:skewScale('volatility points (put IV − call IV at 25Δ)', {
+          grid:{ color:c=>c.tick.value===0?'rgba(230,237,243,.28)':GRID } }),
+        y:skewScale('', { grid:{display:false},
+          ticks:{ color:INK, font:{weight:'600'} } }),
+      },
+      plugins:{ legend:{display:false}, barLabels:{enabled:true},
+        tooltip:{ callbacks:{ label:c=>{
+          const s=rows[c.dataIndex].front;
+          return [` 25Δ RR ${vp(s.rr25)} pts`,
+                  ` 25Δ put ${ivp(s.iv25p)} · 25Δ call ${ivp(s.iv25c)}`,
+                  ` ATM ${ivp(s.atm_iv)} · expiry ${s.expiration}`]; } } } },
+    },
+  });
+}
+
+// ── Cross-symbol: ATM term structure ───────────────────
+function renderSkewTerm(){
+  const rows=skew.data.filter(s=>!s.error && (s.term||[]).length>=2);
+  destroySkewChart('term');
+  if(!rows.length) return;
+  skew.charts.term=new Chart($('skew-term'), {
+    type:'line',
+    data:{ datasets: rows.map(s=>({
+      label:s.symbol, borderColor:skew.colors[s.symbol]||INK_DIM,
+      backgroundColor:skew.colors[s.symbol]||INK_DIM,
+      borderWidth:2, tension:.25, pointRadius:0, pointHoverRadius:5,
+      data:s.term.map(t=>({x:t.dte, y:t.atm_iv*100, exp:t.expiration})) })) },
+    options:{ responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'nearest', intersect:false, axis:'x' },
+      layout:{ padding:{ right: rows.length<=4 ? 52 : 8 } },
+      scales:{
+        x:skewScale('days to expiry (log scale)', { type:'logarithmic',
+          afterBuildTicks:a=>{ a.ticks=[7,14,30,60,90,180,365,730]
+            .filter(v=>v>=a.min&&v<=a.max).map(v=>({value:v})); },
+          ticks:{ color:INK_DIM, autoSkip:false, callback:v=>v } }),
+        y:skewScale('ATM implied vol (%)'),
+      },
+      plugins:{
+        legend:{ labels:{ color:INK, boxWidth:12, usePointStyle:true,
+          pointStyle:'line' } },
+        // Direct labels only while few enough lines that they cannot collide.
+        endLabels:{ enabled: rows.length<=4 },
+        crosshair:{ enabled:true },
+        tooltip:{ callbacks:{
+          title:items=>Math.round(items[0].parsed.x)+' days to expiry',
+          label:c=>` ${c.dataset.label} ${c.parsed.y.toFixed(1)}% · ${c.raw.exp}` } },
+      },
+    },
+  });
+}
+
+// ── Focused symbol: curve, surface, history ────────────
+function renderSkewFocus(){
+  const sym=skew.focus;
+  ['skew-focus-name','skew-surface-name','skew-hist-name'].forEach(id=>
+    $(id).textContent = sym || '—');
+  document.querySelectorAll('#skew-chips .chip').forEach(c=>
+    c.classList.toggle('focused', c.dataset.sym===sym));
+  const seg=$('skew-focus-seg');
+  const ok=skew.data.filter(s=>!s.error);
+  seg.innerHTML=ok.map(s=>
+    `<button data-sym="${s.symbol}"${s.symbol===sym?' class="active"':''}>${s.symbol}</button>`).join('');
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>setSkewFocus(b.dataset.sym));
+  renderSkewSummary();
+  renderSkewCurve();
+  renderSkewSurface();
+  loadSkewHistory();
+}
+
+function focusRow(){ return skew.data.find(s=>s.symbol===skew.focus && !s.error); }
+
+function renderSkewCurve(){
+  destroySkewChart('curve');
+  const s=focusRow();
+  const tbl=$('skew-curve-table');
+  if(!s || !(s.expiries||[]).length){ tbl.style.display='none'; return; }
+  tbl.style.display='';
+  const colors=seqColors(s.expiries.length);
+  const datasets=s.expiries.map((e,i)=>({
+    label:`${e.expiration} · ${Math.round(e.dte)}d`,
+    borderColor:colors[i], backgroundColor:colors[i],
+    borderWidth:2, tension:.25, pointRadius:0, pointHoverRadius:5,
+    data:e.points.map(p=>({ x:p.moneyness*100, y:p.iv*100,
+      k:p.strike, type:p.type, delta:p.delta, oi:p.open_interest })),
+  }));
+  skew.charts.curve=new Chart($('skew-curve'), {
+    type:'line',
+    data:{datasets},
+    options:{ responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'nearest', intersect:false },
+      scales:{
+        x:skewScale('strike as % of spot', { type:'linear',
+          ticks:{ color:INK_DIM, callback:v=>v+'%' } }),
+        y:skewScale('implied vol (%)'),
+      },
+      plugins:{
+        legend:{ labels:{ color:INK, boxWidth:12, usePointStyle:true,
+          pointStyle:'line' } },
+        atmLine:{ at:100, label:'at the money · puts ← | → calls' },
+        tooltip:{ callbacks:{
+          title:items=>`strike $${items[0].raw.k} · ${items[0].parsed.x.toFixed(1)}% of spot`,
+          label:c=>` ${c.dataset.label} · ${c.raw.type} · IV ${c.parsed.y.toFixed(1)}%`
+                   +` · Δ ${c.raw.delta.toFixed(2)} · OI ${c.raw.oi.toLocaleString()}` } },
+      },
+    },
+  });
+  renderCurveTable(s);
+}
+
+function renderCurveTable(s){
+  const e=s.expiries[0];
+  $('skew-curve-table').querySelector('div').innerHTML=
+    `<p class="muted" style="font-size:11.5px;margin:0 0 8px">
+       ${s.symbol} ${e.expiration} · ${Math.round(e.dte)} days · spot $${(+s.spot).toFixed(2)}</p>
+     <table style="min-width:520px"><thead><tr>
+       <th>Strike</th><th class="num">% of spot</th><th>Type</th><th class="num">IV</th>
+       <th class="num">Δ</th><th class="num">Bid</th><th class="num">Ask</th>
+       <th class="num">Open int.</th></tr></thead><tbody>`
+    + e.points.map(p=>`<tr>
+        <td class="num">$${p.strike}</td>
+        <td class="num">${(p.moneyness*100).toFixed(1)}%</td>
+        <td><span class="tag ${p.type}">${p.type.toUpperCase()}</span></td>
+        <td class="num">${(p.iv*100).toFixed(1)}%</td>
+        <td class="num">${p.delta.toFixed(Math.abs(p.delta)<0.005?3:2)}</td>
+        <td class="num">${p.bid.toFixed(2)}</td>
+        <td class="num">${p.ask.toFixed(2)}</td>
+        <td class="num">${p.open_interest.toLocaleString()}</td></tr>`).join('')
+    + '</tbody></table>';
+}
+
+async function renderSkewSurface(){
+  const el=$('skew-surface'), s=focusRow();
+  if(!s || !s.surface){
+    el.innerHTML='<p class="muted" style="font-size:12px">'
+      +(s ? 'This chain\'s expiries do not overlap on enough strikes to build a surface.'
+          : 'No symbol focused.')+'</p>';
+    return;
+  }
+  try{ await loadPlotly(); }
+  catch(e){ el.innerHTML='<p class="muted" style="font-size:12px">'+e.message+'</p>'; return; }
+  const sf=s.surface;
+  const axis={ gridcolor:'#1e2836', zerolinecolor:'#1e2836', color:INK_DIM,
+    showbackground:true, backgroundcolor:'#0f141c' };
+  Plotly.react(el, [{
+    type:'surface',
+    x:sf.moneyness.map(m=>m*100),
+    y:sf.dte,
+    z:sf.iv.map(row=>row.map(v=>v==null?null:v*100)),
+    // Sequential single hue, light→dark: implied vol is a magnitude, so it
+    // gets one ramp, never a rainbow.
+    colorscale:[[0,'#cde2fb'],[0.25,'#9ec5f4'],[0.5,'#5598e7'],
+                [0.75,'#256abf'],[1,'#0d366b']],
+    colorbar:{ ticksuffix:'%', tickfont:{color:INK_DIM,size:10},
+      outlinewidth:0, len:.7, thickness:14 },
+    contours:{ z:{ show:true, usecolormap:true, project:{z:true} } },
+    hovertemplate:'strike %{x:.0f}% of spot<br>%{y:.0f} days'
+                 +'<br>IV %{z:.1f}%<extra></extra>',
+  }], {
+    paper_bgcolor:'transparent', font:{color:INK_DIM,size:11},
+    margin:{l:0,r:0,t:8,b:0}, showlegend:false, uirevision:'keep',
+    scene:{ xaxis:{...axis, title:{text:'strike (% of spot)'}},
+            yaxis:{...axis, title:{text:'days to expiry'}},
+            zaxis:{...axis, title:{text:'implied vol (%)'}},
+            aspectmode:'manual', aspectratio:{x:1.55, y:1.2, z:0.85},
+            camera:{eye:{x:1.95,y:-1.95,z:0.62}}, uirevision:'keep' },
+  }, {displaylogo:false, responsive:true});
+}
+
+async function loadSkewHistory(){
+  destroySkewChart('hist');
+  const sym=skew.focus;
+  const canvas=$('skew-hist');
+  if(!sym) return;
+  let series=[];
+  try{
+    const d=await api('/api/skew/history?days='+skew.histDays
+                      +'&symbols='+encodeURIComponent(sym));
+    series=(d.history||{})[sym]||[];
+  }catch(e){ return; }
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(series.length<2){
+    ctx.save(); ctx.fillStyle=INK_DIM; ctx.font='12px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText(series.length ? 'One reading so far — refresh again later to draw a line.'
+                               : 'No history for '+sym+' in this window yet.',
+                 canvas.width/2, canvas.height/2);
+    ctx.restore();
+    return;
+  }
+  const labels=series.map(p=>p.t);
+  // All three measures are volatility points, so they share one axis —
+  // no second scale, and the comparison between them stays honest.
+  const line=(key,label,color)=>({ label, borderColor:color, backgroundColor:color,
+    borderWidth:2, tension:.25, pointRadius:0, pointHoverRadius:5, spanGaps:true,
+    data:series.map(p=>p[key]==null?null:p[key]*100) });
+  skew.charts.hist=new Chart(canvas, {
+    type:'line',
+    data:{ labels, datasets:[
+      line('atm_iv','ATM IV', SKEW_SERIES[0]),
+      line('rr25','25Δ risk reversal', SKEW_SERIES[1]),
+      line('fly25','25Δ butterfly', SKEW_SERIES[2]),
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{ mode:'index', intersect:false },
+      scales:{
+        x:skewScale('', { type:'category',
+          ticks:{ color:INK_DIM, maxRotation:0, autoSkip:true, maxTicksLimit:7,
+            callback:function(v){ return fmtLabel(this.getLabelForValue(v)); } } }),
+        y:skewScale('volatility points'),
+      },
+      plugins:{
+        legend:{ labels:{ color:INK, boxWidth:12, usePointStyle:true,
+          pointStyle:'line' } },
+        crosshair:{ enabled:true },
+        tooltip:{ callbacks:{
+          title:items=>new Date(items[0].label).toLocaleString(),
+          label:c=>` ${c.dataset.label} ${c.parsed.y==null?'—':c.parsed.y.toFixed(1)} pts` } },
+      },
+    },
+  });
+}
+
+// ── Skew wiring ────────────────────────────────────────
+async function addSkewSymbols(){
+  const raw=$('skew-input').value.trim();
+  if(!raw){ toast('Type one or more tickers.'); return; }
+  try{
+    const d=await api('/api/skew/symbols',{method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({symbols:raw})});
+    $('skew-input').value='';
+    if(d.rejected && d.rejected.length) toast('Ignored: '+d.rejected.join(', '));
+    await loadSkewChips();
+    await loadSkewData(false);
+  }catch(e){ toast(e.message); }
+}
+$('skew-add').onclick=addSkewSymbols;
+$('skew-input').addEventListener('keydown', e=>{ if(e.key==='Enter') addSkewSymbols(); });
+$('skew-refresh').onclick=()=>loadSkewData(true);
+$('skew-clear').onclick=async()=>{
+  if(!confirm('Remove every symbol from the skew watchlist?')) return;
+  await api('/api/skew/symbols/all',{method:'DELETE'});
+  skew.focus=null;
+  await loadSkewChips(); await loadSkewData(false);
+  toast('Skew watchlist cleared.');
+};
+$('skew-hist-seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  skew.histDays=+b.dataset.d;
+  $('skew-hist-seg').querySelectorAll('button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); loadSkewHistory(); });
+
+// ── Wiring ─────────────────────────────────────────────
+$('add-btn').onclick=addContract;
+$('scan-now').onclick=async()=>{ $('scan-now').textContent='Scanning…';
+  try{ const r=await api('/api/scan',{method:'POST'});
+    toast(r.skipped ? ('Skipped: '+r.reason) : ('Scanned '+r.matched+'/'+r.contracts+' contracts'
+      + (r.errors&&r.errors.length?(' · '+r.errors.length+' issue(s)'):'')));
+  }catch(e){ toast(e.message); }
+  finally{ $('scan-now').textContent='Scan now'; await refreshAll(); } };
+$('scan-force').onclick=async()=>{ const b=$('scan-force'); b.disabled=true; b.textContent='Running…';
+  try{ const r=await api('/api/scan/force',{method:'POST'}); const s=r.scan||{}, k=r.backfill||{};
+    toast('Scanned '+(s.matched??0)+', backfilled '+k.inserted+' points'
+      + (k.errors&&k.errors.length?(' · '+k.errors.length+' issue(s)'):''));
+  }catch(e){ toast(/409|already running/.test(e.message)?'Already running — try again shortly':e.message); }
+  finally{ b.disabled=false; b.textContent='Force scan + backfill'; await refreshAll(); } };
+$('purge-btn').onclick=async()=>{ if(!confirm('Delete ALL tracked contracts and their history?'))return;
+  await api('/api/contracts/all',{method:'DELETE'}); await refreshAll(); toast('Purged all.'); };
+$('save-cb').onclick=async()=>{
+  const items=[...document.querySelectorAll('.cb-input')].map(el=>({strategy:el.dataset.strategy, cost_basis:el.value.trim()}));
+  try{ const d=await api('/api/strategy/cost-basis',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({items})});
+    await refreshAll(); toast('Saved cost basis for '+d.updated+' strategy(ies).');
+  }catch(e){ toast(e.message); } };
+$('range-seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  curRange=b.dataset.r; $('range-seg').querySelectorAll('button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); loadChart(); });
+
+document.addEventListener('paste', e=>{ for(const it of (e.clipboardData?.items||[])){
+  if(it.type.startsWith('image/')){ processBlob(it.getAsFile()); e.preventDefault(); return; } } });
+$('file-input').onchange=e=>{ const f=e.target.files[0]; if(f&&f.type.startsWith('image/')) processBlob(f); };
+const pz=$('paste-zone');
+['dragover','dragenter'].forEach(ev=>pz.addEventListener(ev,e=>{e.preventDefault();pz.classList.add('drag-over');}));
+['dragleave','drop'].forEach(ev=>pz.addEventListener(ev,e=>{e.preventDefault();pz.classList.remove('drag-over');}));
+pz.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f&&f.type.startsWith('image/')) processBlob(f); });
+
+// ── Help tab: the vol-skew API reference ───────────────
+// The endpoint cards, the auth snippet and the code examples are all rendered
+// against this page's own origin, so what is shown is callable as printed. The
+// "Try it" buttons run the request from this logged-in tab (a session is
+// accepted alongside an API key), which is also a live check that the API is up.
+const API_BASE_PATH='/api/v1';
+const API_ENDPOINTS=[
+  {p:'/skew/summary', t:'Front-expiry measures, one row per symbol',
+   d:'ATM IV, the 25-delta risk reversal and butterfly, the near-the-money slope, the term slope and the classified shape — the same numbers as the summary table on the Vol skew tab. The compact shape to poll.',
+   params:[['symbols','Tickers to analyze. Defaults to the watchlist.'],
+           ['expiries','Expirations kept per symbol (2–12, default 8).'],
+           ['refresh','<code>1</code> bypasses the chain cache — one quote call per symbol.'],
+           ['format','<code>json</code> (default) or <code>csv</code>.']],
+   try:'/skew/summary'},
+  {p:'/skew', t:'Full analytics for every requested symbol',
+   d:'Each fitted expiration with its out-of-the-money curve points and measures, the term structure, the IV surface grid and the shape. The largest response — prefer the summary for polling.',
+   params:[['symbols','Tickers to analyze. Defaults to the watchlist.'],
+           ['expiries','Expirations kept per symbol (2–12, default 8).'],
+           ['refresh','<code>1</code> bypasses the chain cache.']],
+   try:'/skew?expiries=2'},
+  {p:'/skew/{symbol}', t:'Full analytics for one symbol',
+   d:'As <code>/skew</code>, for a single ticker. A symbol that cannot be fitted is a <code>502</code> here rather than an <code>error</code> field.',
+   params:[['expiries','Expirations kept (2–12, default 8).'],
+           ['refresh','<code>1</code> bypasses the chain cache.']],
+   try:'/skew/{sym}?expiries=2'},
+  {p:'/skew/{symbol}/curve', t:"One expiry's implied-vol curve",
+   d:'The per-strike out-of-the-money points behind the skew-curve chart, plus that expiry\'s measures and the list of dates you could have asked for instead. Front expiry by default.',
+   params:[['expiration','Which date to return (<code>YYYY-MM-DD</code>).'],
+           ['expiries','Expirations fitted before one is picked (2–12).'],
+           ['refresh','<code>1</code> bypasses the chain cache.'],
+           ['format','<code>json</code> (default) or <code>csv</code>, one row per strike.']],
+   try:'/skew/{sym}/curve'},
+  {p:'/skew/{symbol}/term', t:'ATM term structure',
+   d:'At-the-money implied vol by maturity, with the back-less-front <code>term_slope</code>.',
+   params:[['expiries','Expirations kept (2–12, default 8).'],
+           ['refresh','<code>1</code> bypasses the chain cache.']],
+   try:'/skew/{sym}/term'},
+  {p:'/skew/{symbol}/surface', t:'Implied-vol surface grid',
+   d:'IV over a shared moneyness axis × maturity as <code>iv[expiry][moneyness]</code> — the numbers behind the 3D surface. <code>404</code> when the fitted expiries overlap too little in moneyness to build one.',
+   params:[['expiries','Expirations kept (2–12, default 8).'],
+           ['refresh','<code>1</code> bypasses the chain cache.']],
+   try:'/skew/{sym}/surface'},
+  {p:'/skew/history', t:'Recorded history',
+   d:'The stored front-expiry measures over time, per symbol, oldest first. Reads the database only — no quote call, so it is free and always fast.',
+   params:[['symbols','Tickers to include. Defaults to every recorded symbol.'],
+           ['days','Look-back window, 1–365 (default 30).'],
+           ['format','<code>json</code> (default) or <code>csv</code>.']],
+   try:'/skew/history?days=30'},
+  {p:'/skew/symbols', t:'The saved watchlist',
+   d:'The symbols the app tracks, which is the default set for every route above. Read-only — add and remove them on the Vol skew tab.',
+   params:[], try:'/skew/symbols'},
+  {p:'/meta', t:'Deployment limits',
+   d:'Rate limit, symbol cap, cache interval and whether key auth is configured. Open — no key required, so a client can check its footing before authenticating.',
+   params:[], try:'/meta'},
+  {p:'/openapi.json', t:'Machine-readable description',
+   d:'OpenAPI 3.1 for everything on this page, for generating a client. Open — no key required.',
+   params:[], try:'/openapi.json'},
+];
+
+function apiBase(){ return location.origin + API_BASE_PATH; }
+let helpSample='AAPL';
+
+function renderEndpoints(){
+  const wrap=$('api-endpoints');
+  wrap.innerHTML='';
+  API_ENDPOINTS.forEach((e,i)=>{
+    const card=document.createElement('div');
+    card.className='ep';
+    const rows=e.params.map(p=>`<tr><td><code>${p[0]}</code></td><td class="muted">${p[1]}</td></tr>`).join('');
+    card.innerHTML=`
+      <div class="head">
+        <span class="meth">GET</span>
+        <span class="path"><span class="muted">${API_BASE_PATH}</span>${e.p}</span>
+        <span class="acts">
+          <button data-copy-url="${i}">Copy URL</button>
+          <button data-try="${i}">Try it</button>
+        </span>
+      </div>
+      <p class="d">${e.d}</p>
+      ${rows?`<table><thead><tr><th>Parameter</th><th>Meaning</th></tr></thead><tbody>${rows}</tbody></table>`:''}
+      <pre class="code" data-out="${i}" style="display:none"></pre>`;
+    wrap.appendChild(card);
+  });
+  wrap.querySelectorAll('[data-copy-url]').forEach(b=>b.onclick=()=>{
+    const e=API_ENDPOINTS[b.dataset.copyUrl];
+    copyText(apiBase()+e.try.replace('{sym}',helpSample));
+  });
+  wrap.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>runTry(b));
+}
+
+async function runTry(btn){
+  const e=API_ENDPOINTS[btn.dataset.try];
+  const out=$('api-endpoints').querySelector(`[data-out="${btn.dataset.try}"]`);
+  const url=API_BASE_PATH+e.try.replace('{sym}',helpSample);
+  out.style.display=''; out.textContent='GET '+url+'\n\nrunning…';
+  btn.disabled=true;
+  try{
+    const r=await fetch(url,{credentials:'same-origin'});
+    const raw=await r.text();
+    let body=raw;
+    if((r.headers.get('Content-Type')||'').includes('json')){
+      try{ body=JSON.stringify(JSON.parse(raw),null,2); }catch(_){}
+    }
+    // Long payloads (a full surface, every strike) are trimmed — this pane is a
+    // sample of the shape, not a data viewer.
+    const clipped=body.length>4000 ? body.slice(0,4000)+'\n… ('+body.length+' bytes total)' : body;
+    out.textContent='GET '+url+'\n\n'+r.status+' '+r.statusText+'\n\n'+clipped;
+  }catch(err){
+    out.textContent='GET '+url+'\n\nrequest failed: '+err.message;
+  }finally{ btn.disabled=false; }
+}
+
+function copyText(text){
+  const done=()=>toast('Copied.');
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done,()=>fallback());
+  else fallback();
+  function fallback(){
+    const ta=document.createElement('textarea');
+    ta.value=text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); done(); }catch(_){ toast('Copy failed — select it by hand.'); }
+    ta.remove();
+  }
+}
+
+function renderHelpSnippets(){
+  const base=apiBase(), sym=helpSample;
+  $('api-base').textContent=base;
+  $('api-auth-example').textContent =
+`# a header (preferred)
+curl -H "X-API-Key: $SKEW_API_KEY" "${base}/skew/summary"
+
+# a bearer token
+curl -H "Authorization: Bearer $SKEW_API_KEY" "${base}/skew/summary"
+
+# a query parameter, for clients that cannot set headers
+curl "${base}/skew/summary?api_key=$SKEW_API_KEY"`;
+
+  $('ex-curl').textContent =
+`# the whole watchlist, front-expiry measures
+curl -sH "X-API-Key: $SKEW_API_KEY" "${base}/skew/summary" | jq '.rows[]'
+
+# two named symbols as CSV
+curl -sH "X-API-Key: $SKEW_API_KEY" \\
+     "${base}/skew/summary?symbols=${sym},SPY&format=csv" -o skew.csv`;
+
+  $('ex-py').textContent =
+`import os, requests
+
+BASE = "${base}"
+S = requests.Session()
+S.headers["X-API-Key"] = os.environ["SKEW_API_KEY"]
+
+rows = S.get(f"{BASE}/skew/summary", timeout=60).json()["rows"]
+for r in sorted(rows, key=lambda r: -(r["rr25"] or 0)):
+    if r.get("error"):
+        print(f"{r['symbol']:6} {r['error']}")
+        continue
+    print(f"{r['symbol']:6} {r['expiration']}  "
+          f"ATM {r['atm_iv']:6.2%}  25d RR {r['rr25']:+7.2%}  "
+          f"fly {r['fly25']:+7.2%}  {r['shape']}")
+
+# one expiry's curve, strike by strike
+curve = S.get(f"{BASE}/skew/${sym}/curve", timeout=60).json()
+print(curve["expiration"], curve["metrics"])
+for p in curve["points"]:
+    print(f"  {p['type']:4} {p['strike']:9.2f}  iv {p['iv']:.4f}  delta {p['delta']:+.3f}")`;
+
+  $('ex-pandas').textContent =
+`import os, pandas as pd
+
+BASE = "${base}"
+auth = {"api_key": os.environ["SKEW_API_KEY"]}   # CSV reads take the key inline
+
+# the recorded history of every symbol, tidy and ready to pivot
+hist = pd.read_csv(f"{BASE}/skew/history?days=90&format=csv&api_key={auth['api_key']}",
+                   parse_dates=["t"])
+print(hist.pivot_table(index="t", columns="symbol", values="rr25").tail())
+
+# one symbol's front curve
+curve = pd.read_csv(f"{BASE}/skew/${sym}/curve?format=csv&api_key={auth['api_key']}")
+print(curve[["type", "strike", "moneyness", "iv", "delta"]])`;
+
+  $('ex-js').textContent =
+`const BASE = "${base}";
+const headers = { "X-API-Key": process.env.SKEW_API_KEY };
+
+const { rows } = await fetch(`+"`${BASE}/skew/summary`"+`, { headers }).then(r => r.json());
+const smirkiest = rows
+  .filter(r => r.rr25 != null)
+  .sort((a, b) => b.rr25 - a.rr25)[0];
+console.log(smirkiest.symbol, "25d RR", smirkiest.rr25, smirkiest.shape);
+
+// the ATM term structure for one name
+const term = await fetch(`+"`${BASE}/skew/"+sym+"/term`"+`, { headers }).then(r => r.json());
+console.table(term.term);`;
+}
+
+async function initHelp(){
+  $('api-openapi-link').href=API_BASE_PATH+'/openapi.json';
+  $('api-copy-base').onclick=()=>copyText(apiBase());
+  document.querySelectorAll('#view-help .copy').forEach(b=>
+    b.onclick=()=>copyText($(b.dataset.copy).textContent));
+  // A watchlist symbol makes the examples runnable as printed; AAPL if empty.
+  try{
+    const d=await fetch(API_BASE_PATH+'/skew/symbols',{credentials:'same-origin'})
+      .then(r=>r.ok?r.json():null);
+    if(d?.symbols?.length) helpSample=d.symbols[0].symbol;
+  }catch(_){}
+  renderHelpSnippets();
+  renderEndpoints();
+  try{
+    const m=await fetch(API_BASE_PATH+'/meta',{credentials:'same-origin'}).then(r=>r.json());
+    const key=$('api-key-badge');
+    key.textContent = m.key_auth_configured
+      ? 'API keys configured' : 'no API keys set — session only';
+    key.className = 'badge '+(m.key_auth_configured?'ok':'warn');
+    $('api-rate-badge').textContent = m.rate_limit_per_min>0
+      ? 'rate limit: '+m.rate_limit_per_min+'/min per key' : 'rate limit: off';
+    $('api-cache-badge').textContent='chain cache: '+m.chain_cache_min+' min';
+    $('api-endpoints').insertAdjacentHTML('afterbegin',
+      `<p class="metric-note" style="margin:0 0 4px">Up to ${m.max_symbols} symbols per request · `
+      + `API version ${m.api_version} · read-only</p>`);
+  }catch(_){
+    $('api-key-badge').textContent='could not read /meta';
+    $('api-key-badge').className='badge warn';
+  }
+}
+
+refreshAll();
+loadHolidays();
+setInterval(refreshStatus, 30000);
+// No new data arrives while the market is closed, so don't keep re-plotting;
+// resume automatically once it reopens. (Manual actions/range changes still plot.)
+setInterval(()=>{ loadContracts(); if(marketOpen) loadChart(); }, 60000);
+</script>
+</body>
+</html>

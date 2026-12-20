@@ -1,0 +1,108 @@
+"""Scan logic, independent of Flask; run in-process by the app scheduler."""
+from collections import defaultdict
+from datetime import datetime, timezone
+
+import db
+import market_data as md
+
+
+def _bs_inputs(symbol, errors):
+    """Fetch the per-symbol pricing inputs: underlying spot (GLOBAL_QUOTE,
+    refined later by put-call parity from the option chain), realized vol and
+    dividend yield. Failures are non-fatal — they just leave the model line
+    blank (spot/vol) or price without a dividend yield."""
+    inputs = {"spot": None, "sigma": None, "q": None}
+    try:
+        inputs["spot"] = md.fetch_underlying(symbol)
+    except Exception as e:
+        errors.append(f"{symbol} spot: {e}")
+    try:
+        inputs["sigma"] = md.fetch_realized_vol(symbol)
+    except Exception as e:
+        errors.append(f"{symbol} vol: {e}")
+    try:
+        inputs["q"] = md.fetch_dividend_yield(symbol)
+    except Exception as e:
+        errors.append(f"{symbol} div yield: {e}")
+    return inputs
+
+
+def run_scan(force=False):
+    """Fetch a fresh quote for every active contract and store a snapshot row.
+
+    All rows in one cycle share a single ``scanned_at`` timestamp so combined
+    volume aligns on the time axis. Returns a summary dict.
+    """
+    db.init_db()  # idempotent; makes the cron process self-sufficient
+    open_now = md.is_market_open(holidays=db.holiday_dates())
+    if not force and not open_now:
+        return {"skipped": True, "reason": "market closed", "market_open": open_now}
+
+    contracts = db.get_active_contracts()
+    if not contracts:
+        return {"skipped": True, "reason": "no contracts", "market_open": open_now}
+
+    # One API call per (symbol, expiration) group; match each tracked leg.
+    groups = defaultdict(list)
+    for c in contracts:
+        groups[(c["symbol"], c["expiration"])].append(c)
+
+    scanned_at = datetime.now(timezone.utc)
+    # Live 3-month T-bill yield, one lookup per scan (env fallback inside).
+    rate = md.risk_free_rate()
+    rows, errors, matched = [], [], 0
+    # Per-symbol pricing inputs (spot, realized vol, dividend yield), fetched
+    # once per scan cycle and shared by every leg on that symbol.
+    bs_cache = {}
+    parity_tried = set()
+    for (symbol, expiration), legs in groups.items():
+        if symbol not in bs_cache:
+            bs_cache[symbol] = _bs_inputs(symbol, errors)
+        inputs = bs_cache[symbol]
+        try:
+            chain = md.fetch_option_chain(symbol, expiration, require_greeks=True)
+        except Exception as e:
+            errors.append(f"{symbol} {expiration}: {e}")
+            continue
+        # Prefer a parity-implied spot: it is synchronized with the option
+        # quotes, unlike GLOBAL_QUOTE which can lag. Sanity-checked against
+        # the quote (±10%) so one crossed market can't poison the snapshot.
+        if symbol not in parity_tried:
+            parity_tried.add(symbol)
+            p_spot = md.spot_from_parity(chain, rate, inputs["q"] or 0.0)
+            quote = inputs["spot"]
+            if p_spot is not None and (
+                    quote is None or abs(p_spot - quote) / quote <= 0.1):
+                inputs["spot"] = p_spot
+        for c in legs:
+            row = md.match_quote(chain, c["option_type"], c["strike"])
+            if not row:
+                errors.append(f"no quote for {c['label']}")
+                continue
+            if row.get("contractID") and row["contractID"] != c["contract_id"]:
+                db.set_contract_id(c["id"], row["contractID"])
+            rows.append({
+                "contract_pk": c["id"],
+                "scanned_at": scanned_at,
+                "mid": md.mid_from_row(row),
+                "bid": md._num(row.get("bid")),
+                "ask": md._num(row.get("ask")),
+                "volume": int(md._num(row.get("volume")) or 0),
+                "open_interest": int(md._num(row.get("open_interest")) or 0),
+                "underlying": inputs["spot"],
+                "sigma": inputs["sigma"],
+                "sigma_iv": md._num(row.get("implied_volatility")),
+                "div_yield": inputs["q"],
+                "rate": rate,
+            })
+            matched += 1
+
+    db.insert_snapshots(rows)
+    return {
+        "skipped": False,
+        "market_open": open_now,
+        "scanned_at": scanned_at.isoformat(),
+        "contracts": len(contracts),
+        "matched": matched,
+        "errors": errors,
+    }
