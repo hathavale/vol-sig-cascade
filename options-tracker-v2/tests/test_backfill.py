@@ -33,3 +33,13 @@ def test_cumulative_volume_running_sum_per_day():
     assert [v[(date(2026, 12, 18), 9, 1)], v[(date(2026, 12, 18), 10, 0)]] == [3, 5]
     rows = backfill.thin([q("2026-12-18T10:05:00", 1, 2)], 1, v)
     assert rows[0]["volume"] == 5
+
+
+def test_build_day_chains_joins_oi_and_median_spot():
+    g = [{"_date": "2026-12-17", "strike": 100.0, "right": "PUT", "expiration": "2027-01-15",
+          "bid": 1.0, "volume": 5, "implied_vol": 0.4, "underlying_price": p}
+         for p in (99.0, 101.0, 100.0)]
+    oi = [{"_date": "2026-12-17", "strike": 100.0, "right": "PUT",
+           "expiration": "2027-01-15", "open_interest": 250}]
+    spot, rows = backfill.build_day_chains(g, oi)["2026-12-17"]
+    assert spot == 100.0 and rows[0]["open_interest"] == 250 and rows[0]["type"] == "put"

@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 import db
+import gamma_cushion as gc
 import market_data as md
 
 ET = ZoneInfo("America/New_York")
@@ -127,3 +128,80 @@ def run_backfill(contracts=None, holidays=None):
         updated += db.update_backfill_volume([r for r in rows if r["scanned_at"] in have])
     return {"contracts": len(contracts), "inserted": inserted, "updated": updated,
             "errors": errors}
+
+
+# ---------------------------------------------------------------------------
+# Gamma Cushion history (daily EOD greeks + open interest from Theta)
+# ---------------------------------------------------------------------------
+GAMMA_DAYS = int(os.environ.get("GAMMA_BACKFILL_DAYS", "30"))
+
+
+def _range_rows(path, symbol, expiration, start, end):
+    """One expiry, all strikes, [start, end] — flat rows tagged with their date."""
+    rows = md._get(path, {"symbol": symbol, "expiration": expiration, "strike": "*",
+                          "start_date": start.strftime("%Y%m%d"),
+                          "end_date": end.strftime("%Y%m%d")}, timeout=180)
+    for r in rows:
+        r["_date"] = str(r.get("timestamp") or r.get("created") or "")[:10]
+    return rows
+
+
+def build_day_chains(greek_rows, oi_rows):
+    """{date: (spot, [chain rows])} from greeks/eod + open_interest rows.
+
+    Spot is the median underlying_price Theta stamped on that day's rows."""
+    oi = {(r["_date"], r.get("strike"), str(r.get("right")).lower(), r.get("expiration")):
+          r.get("open_interest") for r in oi_rows}
+    days, spots = {}, {}
+    for r in greek_rows:
+        d, right = r["_date"], str(r.get("right")).lower()
+        up = md._num(r.get("underlying_price"))
+        if up:
+            spots.setdefault(d, []).append(up)
+        days.setdefault(d, []).append({
+            "type": right, "strike": r.get("strike"), "expiration": r.get("expiration"),
+            "bid": md._num(r.get("bid")), "volume": md._num(r.get("volume")),
+            "implied_volatility": md._num(r.get("implied_vol")),
+            "open_interest": oi.get((d, r.get("strike"), right, r.get("expiration")))})
+    return {d: (sorted(spots[d])[len(spots[d]) // 2], rows)
+            for d, rows in days.items() if d in spots}
+
+
+def run_gamma_backfill(symbols=None, days=GAMMA_DAYS, holidays=None):
+    """Compute and store daily Gamma Cushion rows for the last ``days`` calendar
+    days. Existing rows for a date are overwritten (same formula as the scan)."""
+    if symbols is None:
+        symbols = sorted({c["symbol"] for c in db.get_active_contracts()})
+    holidays = db.holiday_dates() if holidays is None else holidays
+    today = datetime.now(ET).date()
+    start = today - timedelta(days=days)
+    rate = md.risk_free_rate()
+    out, errors = {}, []
+    for sym in symbols:
+        try:
+            limit = (today + timedelta(days=gc.MAX_DTE)).strftime("%Y-%m-%d")
+            exps = [r["expiration"] for r in md._get("/v3/option/list/expirations", {"symbol": sym})
+                    if start.strftime("%Y-%m-%d") < r["expiration"] <= limit]
+
+            def work(e):
+                return (_range_rows("/v3/option/history/greeks/eod", sym, e, start, today),
+                        _range_rows("/v3/option/history/open_interest", sym, e, start, today))
+            greeks, oi = [], []
+            with ThreadPoolExecutor(max_workers=3) as ex:
+                for g, o in ex.map(work, sorted(exps)):
+                    greeks += g
+                    oi += o
+            n = 0
+            q = md.fetch_dividend_yield(sym)
+            for d, (spot, chain) in sorted(build_day_chains(greeks, oi).items()):
+                day = datetime.strptime(d, "%Y-%m-%d").date()
+                if day.weekday() >= 5 or d in holidays or day >= today:  # today is the live scan's row
+                    continue
+                m = gc.compute_snapshot(chain, spot, day, rate, q)
+                if m:
+                    db.upsert_gamma_daily(sym, day, m)
+                    n += 1
+            out[sym] = n
+        except Exception as e:
+            errors.append(f"{sym}: {e}")
+    return {"symbols": out, "errors": errors}

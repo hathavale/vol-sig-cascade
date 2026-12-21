@@ -288,6 +288,13 @@ def api_scan():
 _force_lock = threading.Lock()
 
 
+def _gamma_backfill_bg():
+    try:
+        backfill.run_gamma_backfill()
+    except Exception:
+        traceback.print_exc()
+
+
 @app.route("/api/scan/force", methods=["POST"])
 def api_scan_force():
     """Forced scan (works with the market closed) + Theta historical backfill."""
@@ -295,7 +302,11 @@ def api_scan_force():
         return _json({"error": "A forced scan is already running"}, 409)
     try:
         scan = run_scan(force=True)
-        return _json({"scan": scan, "backfill": backfill.run_backfill()})
+        # Gamma history takes ~1 min per symbol, longer than a web request may
+        # live, so it runs in the background and fills the charts as it goes.
+        threading.Thread(target=_gamma_backfill_bg, daemon=True).start()
+        return _json({"scan": scan, "backfill": backfill.run_backfill(),
+                      "gamma": "started in background"})
     except Exception as e:
         traceback.print_exc()
         return _json({"error": str(e)}, 500)
