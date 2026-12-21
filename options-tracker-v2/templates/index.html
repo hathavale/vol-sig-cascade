@@ -54,6 +54,7 @@
   .tag.put  { background:rgba(239,68,68,.15); color:var(--red); }
   .muted { color:var(--muted); }
   .chart-wrap { position:relative; height:440px; }
+  .gc-kpis { display:flex; flex-wrap:wrap; gap:8px 22px; margin-bottom:6px; }
   .seg { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
   .seg button { border:0; border-radius:0; padding:6px 12px; }
   .seg button.active { background:var(--accent); color:#001018; }
@@ -629,8 +630,8 @@ function chartOptions(){
           grid:{ color:'rgba(255,255,255,.04)' } },
       yPrice:{ position:'left', title:{display:true,text:'Net strategy price ($)',color:'#8b98a8'},
           ticks:{ color:'#8b98a8' }, grid:{ color:'rgba(255,255,255,.05)' } },
-      yVol:{ position:'right', title:{display:true,text:'Volume (Σ legs)',color:'#8b98a8'},
-          ticks:{ color:'#8b98a8' }, grid:{ drawOnChartArea:false }, beginAtZero:true },
+      // max is set per chart (3x peak) so bars stay in the lower third; axis hidden.
+      yVol:{ position:'right', display:false, grid:{ drawOnChartArea:false }, beginAtZero:true },
     },
     plugins:{
       legend:{ labels:{ color:'#e6edf3', boxWidth:12, filter:(item)=>!item.text.startsWith('·') } },
@@ -670,9 +671,9 @@ function buildChart(st){
     line('mid','Net mid','#00c8ff',[],2.5),
     line('sell','Sell (to close)','#22c55e',[5,3],1.5),
     line('model','Black-Scholes','#a855f7',[6,3],2),
-    { label:'Combined volume', yAxisID:'yVol', type:'line', tension:.2,
-      borderColor:'rgba(139,152,168,.9)', backgroundColor:'rgba(139,152,168,.10)',
-      borderWidth:1.5, pointRadius:0, spanGaps:true, fill:true,
+    { label:'Combined volume', yAxisID:'yVol', type:'bar', order:10,
+      backgroundColor:'rgba(139,152,168,.30)', borderWidth:0, barPercentage:1,
+      categoryPercentage:.9,
       data: labels.map(t=> volMap[t]!=null ? volMap[t] : null) },
   ];
   // Forward projection (theta decay) + ±1σ underlying band. The line and band
@@ -718,7 +719,8 @@ function buildChart(st){
     if(new Date(labels[i]) - new Date(labels[i-1]) > GAP_MS) boundaries.push(i);
   }
   if(projStart>0) boundaries.push(projStart);
-  return {labels, datasets, boundaries};
+  const volMax = Math.max(0, ...vol.map(p=>p.vol||0)) * 3 || undefined;
+  return {labels, datasets, boundaries, volMax};
 }
 
 async function loadChart(){
@@ -728,6 +730,7 @@ async function loadChart(){
 
   if(!names.length){
     Object.values(charts).forEach(c=>c.destroy()); charts={};
+    Object.values(gcharts).forEach(c=>{c.top.destroy(); c.bot.destroy();}); gcharts={};
     wrap.innerHTML = '<p class="muted">No data yet — add contracts and scan.</p>';
     return;
   }
@@ -736,6 +739,7 @@ async function loadChart(){
   // Remove panels for strategies that no longer exist.
   Object.keys(charts).forEach(name=>{
     if(!names.includes(name)){ charts[name].destroy(); delete charts[name];
+      if(gcharts[name]){ gcharts[name].top.destroy(); gcharts[name].bot.destroy(); delete gcharts[name]; }
       const el=document.getElementById('panel-'+cssId(name)); if(el) el.remove(); }
   });
 
@@ -749,7 +753,14 @@ async function loadChart(){
       panel.style.marginTop = '18px';
       panel.innerHTML = `<div style="font-size:13px;font-weight:600;margin-bottom:6px">
         ${st.name} <span class="muted sub" style="font-weight:400">${sub}</span></div>
-        <div class="chart-wrap" style="height:320px"><canvas id="cv-${id}"></canvas></div>`;
+        <div class="chart-wrap" style="height:320px"><canvas id="cv-${id}"></canvas></div>
+        <div id="gc-${id}" style="margin-top:10px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px">Gamma Cushion
+            <span class="muted" style="font-weight:400">· dealer-gamma risk read-out, not a trade signal</span></div>
+          <div class="gc-kpis" id="gck-${id}"></div>
+          <div class="chart-wrap" style="height:220px"><canvas id="gct-${id}"></canvas></div>
+          <div class="chart-wrap" style="height:120px;margin-top:4px"><canvas id="gcb-${id}"></canvas></div>
+        </div>`;
       wrap.appendChild(panel);
     } else {
       panel.querySelector('span.sub').innerHTML = sub;
@@ -760,14 +771,94 @@ async function loadChart(){
       c.data.labels = built.labels;
       c.data.datasets = built.datasets;
       c.options.plugins.sessionDividers = { boundaries: built.boundaries };
+      c.options.scales.yVol.max = built.volMax;
       c.update();
     } else {
       const opts = chartOptions();
       opts.plugins.sessionDividers = { boundaries: built.boundaries };
+      opts.scales.yVol.max = built.volMax;
       charts[st.name] = new Chart(document.getElementById('cv-'+id),
         { data:{ labels: built.labels, datasets: built.datasets }, options: opts });
     }
+    loadGamma(st);
   });
+}
+
+// ── Gamma Cushion panel (under each strategy chart) ──────
+let gcharts = {};   // strategy name -> {top, bot}
+const GC_COLORS = { green:'#22c55e', yellow:'#eab308', red:'#ef4444' };
+
+function gcKpi(label, value, color){
+  return `<div class="gc-kpi"><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:.06em">${label}</div>
+    <div style="font-size:15px;font-weight:600;${color?'color:'+color:''}">${value}</div></div>`;
+}
+
+async function loadGamma(st){
+  const id = cssId(st.name);
+  const kp = document.getElementById('gck-'+id);
+  if(!kp) return;
+  const legs = st.legs||[];
+  const symbol = legs.length ? legs[0].symbol : null;
+  const shorts = legs.filter(l=>l.side==='short');
+  // Short strike drives "strike margin"; nearest-to-expiry short leg if several.
+  const shortLeg = shorts.sort((a,b)=>a.expiration<b.expiration?-1:1)[0];
+  const strikeLines = [];
+  legs.forEach(l=>strikeLines.push({y:l.strike, short:l.side==='short', text:(l.side==='short'?'Short ':'Long ')+l.strike}));
+  let g;
+  try{ g = await api('/api/gamma?symbol='+encodeURIComponent(symbol)+
+        (shortLeg?'&short='+shortLeg.strike:'')+'&days=60'); }catch(e){ kp.innerHTML='<span class="muted">Gamma data unavailable.</span>'; return; }
+  const h = g.history||[];
+  if(!h.length){
+    kp.innerHTML='<span class="muted">No Gamma Cushion data yet — a row is stored per day while the scanner runs (first row after the next scan).</span>';
+    if(gcharts[st.name]){ gcharts[st.name].top.destroy(); gcharts[st.name].bot.destroy(); delete gcharts[st.name]; }
+    return;
+  }
+  const L = g.latest, pct=v=>v==null?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%';
+  const rg = L.regime, rc = GC_COLORS[rg];
+  const opex = g.next_opex;
+  const opexNote = opex && shortLeg ? (opex<=shortLeg.expiration ? 'before' : 'after')+' expiry' : '';
+  kp.innerHTML = gcKpi('Regime', rg?rg.toUpperCase():'—', rc)+
+    gcKpi('Close', L.spot!=null?'$'+L.spot.toFixed(2):'—')+
+    gcKpi('Gamma flip', L.flip!=null?'$'+L.flip.toFixed(2):'none', null)+
+    gcKpi('Cushion', pct(L.cushion), L.cushion==null?null:(L.cushion<0?GC_COLORS.red:null))+
+    gcKpi('Strike vs flip', shortLeg&&L.strike_margin!=null ? (L.strike_margin>=0?'above flip ':'below flip ')+pct(L.strike_margin) : '—',
+          L.strike_margin!=null && L.strike_margin<0 ? GC_COLORS.yellow : null)+
+    gcKpi('Net GEX', L.net_gex!=null?'$'+L.net_gex.toFixed(1)+'M/1%':'—')+
+    gcKpi('P/C vol z', L.pc_z!=null?L.pc_z.toFixed(1):'—')+
+    gcKpi('Next opex', opex+(opexNote?' ('+opexNote+')':''));
+  const labels = h.map(r=>r.date);
+  const dsLine=(label,data,color,dash,extra)=>Object.assign({label, data, type:'line', borderColor:color,
+    backgroundColor:'transparent', borderWidth:2, borderDash:dash, pointRadius:0, tension:.2, spanGaps:true}, extra||{});
+  const topData = [
+    dsLine('Close', h.map(r=>r.spot), '#e6edf3', [], { fill:{target:'+1', above:'rgba(34,197,94,.18)', below:'rgba(239,68,68,.18)'} }),
+    dsLine('Gamma flip', h.map(r=>r.flip), '#eab308', [8,4]),
+  ];
+  strikeLines.forEach(sl=>topData.push(dsLine(sl.text, labels.map(()=>sl.y),
+    sl.short?'rgba(239,68,68,.8)':'rgba(139,152,168,.8)', [3,3], {borderWidth:1})));
+  const vals = h.map(r=>r.pc_vol).filter(v=>v!=null);
+  const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+  const botData = [
+    { label:'P/C volume', type:'bar', data:h.map(r=>r.pc_vol), backgroundColor:'rgba(139,152,168,.45)', borderWidth:0 },
+    dsLine('Average', labels.map(()=>avg), '#00c8ff', [5,3], {borderWidth:1.5}),
+  ];
+  const xs = { type:'category', ticks:{color:'#8b98a8', maxRotation:0, autoSkip:true, maxTicksLimit:8}, grid:{color:'rgba(255,255,255,.04)'} };
+  const base = ()=>({ responsive:true, maintainAspectRatio:false, animation:false,
+    interaction:{mode:'index', intersect:false},
+    plugins:{ legend:{ labels:{color:'#e6edf3', boxWidth:12} } } });
+  let c = gcharts[st.name];
+  if(c){
+    c.top.data.labels=labels; c.top.data.datasets=topData; c.top.update();
+    c.bot.data.labels=labels; c.bot.data.datasets=botData; c.bot.update();
+  } else {
+    const ot = base(); ot.scales={ x:xs, y:{ ticks:{color:'#8b98a8'}, grid:{color:'rgba(255,255,255,.05)'},
+      title:{display:true,text:'Price vs gamma flip ($)',color:'#8b98a8'} } };
+    const ob = base(); ob.scales={ x:Object.assign({}, xs, {ticks:Object.assign({}, xs.ticks,{display:false})}),
+      y:{ beginAtZero:true, ticks:{color:'#8b98a8'}, grid:{color:'rgba(255,255,255,.05)'},
+      title:{display:true,text:'Put/call vol',color:'#8b98a8'} } };
+    gcharts[st.name] = {
+      top:new Chart(document.getElementById('gct-'+id), {data:{labels, datasets:topData}, options:ot}),
+      bot:new Chart(document.getElementById('gcb-'+id), {data:{labels, datasets:botData}, options:ob}) };
+  }
 }
 
 function cssId(s){ return s.replace(/[^a-zA-Z0-9]/g,'_'); }

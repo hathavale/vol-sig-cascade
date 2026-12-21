@@ -8,6 +8,7 @@ import json
 import os
 import re
 import threading
+from datetime import datetime
 import traceback
 
 import anthropic
@@ -18,6 +19,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 import backfill
 import db
+import gamma_cushion as gc
 import market_data as md
 import scanner
 import skew_api
@@ -321,6 +323,38 @@ def api_surface():
         vol_shift = 0.0
     vol_shift = max(-1.0, min(1.0, vol_shift))
     return _json(db.get_surface(strategy=strategy, vol_shift=vol_shift))
+
+
+@app.route("/api/gamma")
+def api_gamma():
+    """Gamma Cushion history for a symbol plus the latest regime.
+
+    Query: ``symbol`` (required), ``short`` (short strike, optional),
+    ``days`` (default 60)."""
+    sym = db.clean_symbol(request.args.get("symbol") or "")
+    if not sym:
+        return _json({"error": "symbol required"}, 400)
+    try:
+        days = max(1, min(365, int(request.args.get("days") or 60)))
+        short = float(request.args["short"]) if request.args.get("short") else None
+    except ValueError:
+        return _json({"error": "bad days/short"}, 400)
+    rows = db.get_gamma_history(sym, days)
+    latest = rows[-1] if rows else None
+    out = {"symbol": sym, "history": rows, "latest": None}
+    if latest:
+        pcs = [r["pc_vol"] for r in rows]
+        margin = gc.strike_margin(short, latest["flip"], latest["spot"])
+        out["latest"] = {
+            **latest, "strike_margin": margin,
+            "regime": gc.regime(latest["cushion"], margin),
+            "pc_avg20": (sum(x for x in pcs[-20:] if x is not None) /
+                         max(1, len([x for x in pcs[-20:] if x is not None]))) if pcs else None,
+            "pc_z": gc.zscore(latest["pc_vol"], pcs[-21:-1]),
+        }
+    opex = gc.next_monthly_opex(datetime.now(md.ET).date())
+    out["next_opex"] = opex.isoformat()
+    return _json(out)
 
 
 @app.route("/api/status")

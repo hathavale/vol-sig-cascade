@@ -23,3 +23,13 @@ def test_472_no_rows():
 def test_trading_days_skip_weekend_holiday():
     d = backfill.trading_days(date(2026, 12, 21), {"2026-12-18"}, "2099-01-01", 3)
     assert d == [date(2026, 12, 21), date(2026, 12, 17), date(2026, 12, 16)]
+
+def test_cumulative_volume_running_sum_per_day():
+    bars = [{"timestamp": "2026-12-17T15:30:00", "volume": 4},
+            {"timestamp": "2026-12-18T09:30:00", "volume": 3},
+            {"timestamp": "2026-12-18T10:00:00", "volume": 2}]
+    v = backfill.cumulative_volume(bars)
+    assert v[(date(2026, 12, 17), 15, 1)] == 4
+    assert [v[(date(2026, 12, 18), 9, 1)], v[(date(2026, 12, 18), 10, 0)]] == [3, 5]
+    rows = backfill.thin([q("2026-12-18T10:05:00", 1, 2)], 1, v)
+    assert rows[0]["volume"] == 5

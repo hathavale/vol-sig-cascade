@@ -114,6 +114,19 @@ def fetch_option_chain(symbol, expiration=None, timeout=20, require_greeks=False
     return [row for p in parts for row in p]
 
 
+def fetch_chain_window(symbol, max_dte=45, timeout=20):
+    """All contracts expiring within ``max_dte`` calendar days (Gamma Cushion
+    needs the whole 1-45 DTE window, not just the nearest MAX_EXPIRIES)."""
+    symbol = symbol.upper()
+    limit = (datetime.now(ET) + timedelta(days=max_dte)).strftime("%Y-%m-%d")
+    exps = [e for e in _list_expirations(symbol, timeout) if e <= limit]
+    if not exps:
+        return []
+    with ThreadPoolExecutor(max_workers=min(4, len(exps))) as ex:
+        parts = list(ex.map(lambda e: _chain_one(symbol, e, timeout), exps))
+    return [row for p in parts for row in p]
+
+
 def _num(v):
     try:
         return float(v)

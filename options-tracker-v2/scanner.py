@@ -3,7 +3,30 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 import db
+import gamma_cushion as gc
 import market_data as md
+
+GAMMA_MIN_GAP_S = 1800   # a full 1-45 DTE chain is heavy; refresh per symbol every 30 min
+_gamma_last = {}
+
+
+def _update_gamma(symbols, spots, rate, qs, errors, force):
+    """Compute and store today's Gamma Cushion row per symbol. Non-fatal."""
+    now = datetime.now(md.ET)
+    for sym in symbols:
+        last = _gamma_last.get(sym)
+        if not force and last and (now - last).total_seconds() < GAMMA_MIN_GAP_S:
+            continue
+        try:
+            chain = md.fetch_chain_window(sym, gc.MAX_DTE)
+            m = gc.compute_snapshot(chain, spots.get(sym), now.date(), rate, qs.get(sym) or 0.0)
+            if m is None:
+                errors.append(f"{sym} gamma: no usable chain")
+                continue
+            db.upsert_gamma_daily(sym, now.date(), m)
+            _gamma_last[sym] = now
+        except Exception as e:
+            errors.append(f"{sym} gamma: {e}")
 
 
 def _bs_inputs(symbol, errors):
@@ -98,6 +121,8 @@ def run_scan(force=False):
             matched += 1
 
     db.insert_snapshots(rows)
+    _update_gamma(sorted(bs_cache), {k: v["spot"] for k, v in bs_cache.items()},
+                  rate, {k: v["q"] for k, v in bs_cache.items()}, errors, force)
     return {
         "skipped": False,
         "market_open": open_now,

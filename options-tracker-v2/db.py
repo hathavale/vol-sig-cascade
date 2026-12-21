@@ -228,6 +228,25 @@ def init_db() -> None:
                 "CREATE INDEX IF NOT EXISTS idx_skew_symbol_time "
                 "ON optracker_skew_snapshots (symbol, captured_at)"
             )
+            # One Gamma Cushion row per symbol per ET trading day; each scan
+            # overwrites today's row, so the last scan of the day is the close.
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS optracker_gamma_daily (
+                    symbol     TEXT NOT NULL,
+                    trade_date DATE NOT NULL,
+                    spot       DECIMAL,
+                    flip       DECIMAL,
+                    cushion    DECIMAL,
+                    net_gex    DECIMAL,   -- $M per 1% move
+                    call_vol   DECIMAL,
+                    put_vol    DECIMAL,
+                    pc_vol     DECIMAL,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                    PRIMARY KEY (symbol, trade_date)
+                )
+                """
+            )
         conn.commit()
 
 
@@ -829,6 +848,8 @@ def get_series(range_key="5d"):
                 st["legs"].append({
                     "id": c["id"], "label": c["label"],
                     "side": c["side"], "quantity": float(c["quantity"]),
+                    "symbol": c["symbol"], "option_type": c["option_type"],
+                    "strike": float(c["strike"]), "expiration": c["expiration"],
                 })
                 st["leg_ids"].add(c["id"])
                 # Cost basis is a single per-strategy value (stored on one leg);
@@ -838,6 +859,7 @@ def get_series(range_key="5d"):
 
     last_us = {}          # contract id -> latest pricing inputs (see below)
     last_scan_dt = None   # newest scan time across all snapshots
+    last_vol = {}         # contract id -> (ET date, cumulative volume)
     for s in snaps:
         c = meta.get(s["contract_pk"])
         if c is None:
@@ -880,7 +902,13 @@ def get_series(range_key="5d"):
                 acc["model"] += sign * model
                 acc["model_n"] += 1
         if s["volume"] is not None:
-            st["_combined"][t] = st["_combined"].get(t, 0) + int(s["volume"])
+            # Stored volume is cumulative per ET day; chart per-interval deltas.
+            day = s["scanned_at"].astimezone(ET).date()
+            prev = last_vol.get(c["id"])
+            cur_v = int(s["volume"])
+            delta = cur_v if prev is None or prev[0] != day else max(cur_v - prev[1], 0)
+            last_vol[c["id"]] = (day, cur_v)
+            st["_combined"][t] = st["_combined"].get(t, 0) + delta
 
     out = []
     for st in strategies.values():
@@ -1087,8 +1115,63 @@ def insert_backfill_snapshots(rows):
         return 0
     with get_conn() as conn, conn.cursor() as cur:
         cur.executemany(
-            "INSERT INTO optracker_snapshots (contract_pk, scanned_at, mid, bid, ask, source) "
-            "VALUES (%(contract_pk)s, %(scanned_at)s, %(mid)s, %(bid)s, %(ask)s, 'backfill')",
+            "INSERT INTO optracker_snapshots (contract_pk, scanned_at, mid, bid, ask, volume, source) "
+            "VALUES (%(contract_pk)s, %(scanned_at)s, %(mid)s, %(bid)s, %(ask)s, %(volume)s, 'backfill')",
+            [{**r, "volume": r.get("volume")} for r in rows],
+        )
+        return len(rows)
+
+
+def update_backfill_volume(rows):
+    """Fill volume on existing backfill rows that still have NULL volume."""
+    rows = [r for r in rows if r.get("volume") is not None]
+    if not rows:
+        return 0
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.executemany(
+            "UPDATE optracker_snapshots SET volume = %(volume)s WHERE contract_pk = %(contract_pk)s "
+            "AND scanned_at = %(scanned_at)s AND source = 'backfill' AND volume IS NULL",
             rows,
         )
         return len(rows)
+
+
+# ---------------------------------------------------------------------------
+# Gamma Cushion daily history
+# ---------------------------------------------------------------------------
+def upsert_gamma_daily(symbol, trade_date, m):
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO optracker_gamma_daily
+                (symbol, trade_date, spot, flip, cushion, net_gex,
+                 call_vol, put_vol, pc_vol, updated_at)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s, now())
+            ON CONFLICT (symbol, trade_date) DO UPDATE SET
+                spot=EXCLUDED.spot, flip=EXCLUDED.flip, cushion=EXCLUDED.cushion,
+                net_gex=EXCLUDED.net_gex, call_vol=EXCLUDED.call_vol,
+                put_vol=EXCLUDED.put_vol, pc_vol=EXCLUDED.pc_vol, updated_at=now()
+            """,
+            (symbol, trade_date, m["spot"], m["flip"], m["cushion"], m["net_gex"],
+             m["call_vol"], m["put_vol"], m["pc_vol"]),
+        )
+        conn.commit()
+
+
+def get_gamma_history(symbol, days=60):
+    """Daily rows for one symbol, oldest first."""
+    since = datetime.now(ET).date() - timedelta(days=max(1, int(days)))
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT trade_date, spot, flip, cushion, net_gex, call_vol, put_vol, pc_vol
+            FROM optracker_gamma_daily
+            WHERE symbol = %s AND trade_date >= %s ORDER BY trade_date
+            """,
+            (symbol, since),
+        )
+        return [{"date": r["trade_date"].isoformat(), "spot": _f(r["spot"]),
+                 "flip": _f(r["flip"]), "cushion": _f(r["cushion"]),
+                 "net_gex": _f(r["net_gex"]), "call_vol": _f(r["call_vol"]),
+                 "put_vol": _f(r["put_vol"]), "pc_vol": _f(r["pc_vol"])}
+                for r in cur.fetchall()]
