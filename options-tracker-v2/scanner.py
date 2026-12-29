@@ -1,4 +1,5 @@
 """Scan logic, independent of Flask; run in-process by the app scheduler."""
+import statistics
 from collections import defaultdict
 from datetime import datetime, timezone
 
@@ -30,15 +31,11 @@ def _update_gamma(symbols, spots, rate, qs, errors, force):
 
 
 def _bs_inputs(symbol, errors):
-    """Fetch the per-symbol pricing inputs: underlying spot (GLOBAL_QUOTE,
-    refined later by put-call parity from the option chain), realized vol and
+    """Fetch the per-symbol pricing inputs: underlying spot (set from the
+    tracked-strike chain in run_scan, EOD close as last resort), realized vol and
     dividend yield. Failures are non-fatal — they just leave the model line
     blank (spot/vol) or price without a dividend yield."""
     inputs = {"spot": None, "sigma": None, "q": None}
-    try:
-        inputs["spot"] = md.fetch_underlying(symbol)
-    except Exception as e:
-        errors.append(f"{symbol} spot: {e}")
     try:
         inputs["sigma"] = md.fetch_realized_vol(symbol)
     except Exception as e:
@@ -83,20 +80,29 @@ def run_scan(force=False):
             bs_cache[symbol] = _bs_inputs(symbol, errors)
         inputs = bs_cache[symbol]
         try:
-            chain = md.fetch_option_chain(symbol, expiration, require_greeks=True)
+            chain = md.fetch_option_chain(
+                symbol, expiration, timeout=12, require_greeks=True,
+                strikes={c["strike"] for c in legs})
         except Exception as e:
             errors.append(f"{symbol} {expiration}: {e}")
             continue
-        # Prefer a parity-implied spot: it is synchronized with the option
-        # quotes, unlike GLOBAL_QUOTE which can lag. Sanity-checked against
-        # the quote (±10%) so one crossed market can't poison the snapshot.
+        # Spot: parity-implied (synchronized with quotes), sanity-checked
+        # (+-10%) against the median IV-row underlying_price; if the narrow
+        # chain has no parity pair use that median; EOD close as last resort.
         if symbol not in parity_tried:
             parity_tried.add(symbol)
+            px = [p for p in (md._num(r.get("underlying_price")) for r in chain) if p]
+            ref = statistics.median(px) if px else None
             p_spot = md.spot_from_parity(chain, rate, inputs["q"] or 0.0)
-            quote = inputs["spot"]
-            if p_spot is not None and (
-                    quote is None or abs(p_spot - quote) / quote <= 0.1):
+            if p_spot is not None and (ref is None or abs(p_spot - ref) / ref <= 0.1):
                 inputs["spot"] = p_spot
+            elif ref is not None:
+                inputs["spot"] = ref
+            else:
+                try:
+                    inputs["spot"] = md.fetch_underlying(symbol)
+                except Exception as e:
+                    errors.append(f"{symbol} spot: {e}")
         for c in legs:
             row = md.match_quote(chain, c["option_type"], c["strike"])
             if not row:

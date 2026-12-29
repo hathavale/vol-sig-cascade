@@ -619,16 +619,28 @@ function fmtLabel(iso){
   return new Date(iso).toLocaleString([], {month:'numeric', day:'numeric', hour:'numeric', minute:'2-digit'});
 }
 
+const GC_YW = 64;  // shared y-axis width so main/gamma plot areas align horizontally
+const _etFmt = new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+function etDate(iso){ return _etFmt.format(new Date(iso)); }  // YYYY-MM-DD in ET
+// Map daily rows onto intraday labels by ET date. Returns per-label row (or null)
+// and a flag marking the last label of each date.
+function mapDaily(labels, rows){
+  const by={}; rows.forEach(r=>by[r.date]=r);
+  const dates = labels.map(etDate);
+  return labels.map((_,i)=>({ row: by[dates[i]]||null, last: dates[i+1]!==dates[i] }));
+}
+
 function chartOptions(){
   return {
     responsive:true, maintainAspectRatio:false, animation:false,
     interaction:{ mode:'index', intersect:false },
     scales:{
-      x:{ type:'category',
+      x:{ type:'category', offset:true,
           ticks:{ color:'#8b98a8', maxRotation:0, autoSkip:true, maxTicksLimit:8,
             callback:function(v){ return fmtLabel(this.getLabelForValue(v)); } },
           grid:{ color:'rgba(255,255,255,.04)' } },
       yPrice:{ position:'left', title:{display:true,text:'Net strategy price ($)',color:'#8b98a8'},
+          afterFit:s=>{ s.width=GC_YW; },
           ticks:{ color:'#8b98a8' }, grid:{ color:'rgba(255,255,255,.05)' } },
       // max is set per chart (3x peak) so bars stay in the lower third; axis hidden.
       yVol:{ position:'right', display:false, grid:{ drawOnChartArea:false }, beginAtZero:true },
@@ -806,7 +818,7 @@ async function loadGamma(st){
   legs.forEach(l=>strikeLines.push({y:l.strike, short:l.side==='short', text:(l.side==='short'?'Short ':'Long ')+l.strike}));
   let g;
   try{ g = await api('/api/gamma?symbol='+encodeURIComponent(symbol)+
-        (shortLeg?'&short='+shortLeg.strike:'')+'&days=60'); }catch(e){ kp.innerHTML='<span class="muted">Gamma data unavailable.</span>'; return; }
+        (shortLeg?'&short='+shortLeg.strike:'')+'&days=120'); }catch(e){ kp.innerHTML='<span class="muted">Gamma data unavailable.</span>'; return; }
   const h = g.history||[];
   if(!h.length){
     kp.innerHTML='<span class="muted">No Gamma Cushion data yet — a row is stored per day while the scanner runs (first row after the next scan).</span>';
@@ -826,34 +838,39 @@ async function loadGamma(st){
     gcKpi('Net GEX', L.net_gex!=null?'$'+L.net_gex.toFixed(1)+'M/1%':'—')+
     gcKpi('P/C vol z', L.pc_z!=null?L.pc_z.toFixed(1):'—')+
     gcKpi('Next opex', opex+(opexNote?' ('+opexNote+')':''));
-  const labels = h.map(r=>r.date);
+  const mainC = charts[st.name];
+  const labels = mainC ? mainC.data.labels.slice() : [];
+  const mp = mapDaily(labels, h);
+  const val = f=>mp.map(m=>m.row?f(m.row):null);
   const dsLine=(label,data,color,dash,extra)=>Object.assign({label, data, type:'line', borderColor:color,
-    backgroundColor:'transparent', borderWidth:2, borderDash:dash, pointRadius:0, tension:.2, spanGaps:true}, extra||{});
+    backgroundColor:'transparent', borderWidth:2, borderDash:dash, pointRadius:0, tension:0, spanGaps:false}, extra||{});
   const topData = [
-    dsLine('Close', h.map(r=>r.spot), '#e6edf3', [], { fill:{target:'+1', above:'rgba(34,197,94,.18)', below:'rgba(239,68,68,.18)'} }),
-    dsLine('Gamma flip', h.map(r=>r.flip), '#eab308', [8,4]),
+    dsLine('Close', val(r=>r.spot), '#e6edf3', [], { fill:{target:'+1', above:'rgba(34,197,94,.18)', below:'rgba(239,68,68,.18)'} }),
+    dsLine('Gamma flip', val(r=>r.flip), '#eab308', [8,4]),
   ];
   strikeLines.forEach(sl=>topData.push(dsLine(sl.text, labels.map(()=>sl.y),
-    sl.short?'rgba(239,68,68,.8)':'rgba(139,152,168,.8)', [3,3], {borderWidth:1})));
+    sl.short?'rgba(239,68,68,.8)':'rgba(139,152,168,.8)', [3,3], {borderWidth:1, spanGaps:true})));
   const vals = h.map(r=>r.pc_vol).filter(v=>v!=null);
   const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
   const botData = [
-    { label:'P/C volume', type:'bar', data:h.map(r=>r.pc_vol), backgroundColor:'rgba(139,152,168,.45)', borderWidth:0 },
-    dsLine('Average', labels.map(()=>avg), '#00c8ff', [5,3], {borderWidth:1.5}),
+    { label:'P/C volume', type:'bar', data:mp.map(m=>m.row&&m.last?m.row.pc_vol:null), backgroundColor:'rgba(139,152,168,.45)', borderWidth:0 },
+    dsLine('Average', labels.map(()=>avg), '#00c8ff', [5,3], {borderWidth:1.5, spanGaps:true}),
   ];
-  const xs = { type:'category', ticks:{color:'#8b98a8', maxRotation:0, autoSkip:true, maxTicksLimit:8}, grid:{color:'rgba(255,255,255,.04)'} };
+  const xs = { type:'category', offset:true, ticks:{color:'#8b98a8', maxRotation:0, autoSkip:true, maxTicksLimit:8,
+    callback:function(v){ return fmtLabel(this.getLabelForValue(v)); }}, grid:{color:'rgba(255,255,255,.04)'} };
   const base = ()=>({ responsive:true, maintainAspectRatio:false, animation:false,
     interaction:{mode:'index', intersect:false},
-    plugins:{ legend:{ labels:{color:'#e6edf3', boxWidth:12} } } });
+    plugins:{ legend:{ labels:{color:'#e6edf3', boxWidth:12} },
+      tooltip:{ callbacks:{ title:(items)=> items.length ? new Date(items[0].label).toLocaleString() : '' } } } });
   let c = gcharts[st.name];
   if(c){
     c.top.data.labels=labels; c.top.data.datasets=topData; c.top.update();
     c.bot.data.labels=labels; c.bot.data.datasets=botData; c.bot.update();
   } else {
-    const ot = base(); ot.scales={ x:xs, y:{ ticks:{color:'#8b98a8'}, grid:{color:'rgba(255,255,255,.05)'},
+    const ot = base(); ot.scales={ x:xs, y:{ afterFit:s=>{s.width=GC_YW;}, ticks:{color:'#8b98a8'}, grid:{color:'rgba(255,255,255,.05)'},
       title:{display:true,text:'Price vs gamma flip ($)',color:'#8b98a8'} } };
     const ob = base(); ob.scales={ x:Object.assign({}, xs, {ticks:Object.assign({}, xs.ticks,{display:false})}),
-      y:{ beginAtZero:true, ticks:{color:'#8b98a8'}, grid:{color:'rgba(255,255,255,.05)'},
+      y:{ afterFit:s=>{s.width=GC_YW;}, beginAtZero:true, ticks:{color:'#8b98a8'}, grid:{color:'rgba(255,255,255,.05)'},
       title:{display:true,text:'Put/call vol',color:'#8b98a8'} } };
     gcharts[st.name] = {
       top:new Chart(document.getElementById('gct-'+id), {data:{labels, datasets:topData}, options:ot}),

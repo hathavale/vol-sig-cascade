@@ -32,7 +32,7 @@ def is_market_open(now=None, holidays=None) -> bool:
     return _OPEN <= now.time() <= _CLOSE
 
 
-def _get(path, params, timeout=20):
+def _get(path, params, timeout=12):
     """GET a Theta endpoint and return flattened rows: each item's data[0]
     merged with its contract fields. HTTP 472 (no data) -> []."""
     r = requests.get(f"{_base()}{path}", params={**params, "format": "json"},
@@ -73,12 +73,17 @@ def _list_expirations(symbol, timeout=20):
 _ENDPOINTS = ("quote", "ohlc", "open_interest", "greeks/implied_volatility")
 
 
-def _chain_one(symbol, expiration, timeout):
-    """Merge quote + ohlc + OI + IV snapshots for one expiration."""
+def _snap(symbol, exp, ep, strike, timeout):
+    p = {"symbol": symbol, "expiration": exp}
+    if strike is not None:
+        p["strike"] = f"{float(strike):g}"  # no `right`: both CALL and PUT return
+    return _get(f"/v3/option/snapshot/{ep}", p, timeout)
+
+
+def _merge_chain(symbol, exp0, by_ep):
+    """Merge per-endpoint row lists ({endpoint: rows}) into contract dicts."""
     merged = {}
-    for ep in _ENDPOINTS:
-        rows = _get(f"/v3/option/snapshot/{ep}",
-                    {"symbol": symbol, "expiration": expiration}, timeout)
+    for ep, rows in by_ep.items():
         for r in rows:
             k = (r.get("strike"), r.get("right"), r.get("expiration"))
             slot = merged.setdefault(k, {})
@@ -101,17 +106,29 @@ def _chain_one(symbol, expiration, timeout):
     return out
 
 
-def fetch_option_chain(symbol, expiration=None, timeout=20, require_greeks=False):
+def _chains(symbol, exps, timeout, strikes=None):
+    """One flat pool (<=4 workers) over every (expiration, endpoint, strike)."""
+    sk = sorted({float(s) for s in strikes}) if strikes else [None]
+    jobs = [(e, ep, k) for e in exps for ep in _ENDPOINTS for k in sk]
+    with ThreadPoolExecutor(max_workers=min(4, len(jobs))) as ex:
+        res = list(ex.map(lambda j: _snap(symbol, j[0], j[1], j[2], timeout), jobs))
+    by = {e: {ep: [] for ep in _ENDPOINTS} for e in exps}
+    for (e, ep, _), rows in zip(jobs, res):
+        by[e][ep].extend(rows)
+    return [row for e in exps for row in _merge_chain(symbol, e, by[e])]
+
+
+def fetch_option_chain(symbol, expiration=None, timeout=20, require_greeks=False,
+                       strikes=None):
     """Return contract dicts for a symbol (one expiry, or the nearest
     MAX_EXPIRIES). Rows carry bid/ask/mark/volume/open_interest/
-    implied_volatility; delta is left to the callers' bs_delta fallback."""
+    implied_volatility; delta is left to the callers' bs_delta fallback.
+    ``strikes`` limits requests to those strikes (both rights)."""
     symbol = symbol.upper()
     exps = [expiration] if expiration else _list_expirations(symbol, timeout)[:MAX_EXPIRIES]
     if not exps:
         return []
-    with ThreadPoolExecutor(max_workers=min(4, len(exps))) as ex:
-        parts = list(ex.map(lambda e: _chain_one(symbol, e, timeout), exps))
-    return [row for p in parts for row in p]
+    return _chains(symbol, exps, timeout, strikes)
 
 
 def fetch_chain_window(symbol, max_dte=45, timeout=20):
@@ -122,9 +139,7 @@ def fetch_chain_window(symbol, max_dte=45, timeout=20):
     exps = [e for e in _list_expirations(symbol, timeout) if e <= limit]
     if not exps:
         return []
-    with ThreadPoolExecutor(max_workers=min(4, len(exps))) as ex:
-        parts = list(ex.map(lambda e: _chain_one(symbol, e, timeout), exps))
-    return [row for p in parts for row in p]
+    return _chains(symbol, exps, timeout)
 
 
 def _num(v):
@@ -188,21 +203,10 @@ def _eod_bars(symbol, days, timeout):
     return _daily_cached(("eod", symbol, days), _fetch)
 
 
-def fetch_underlying(symbol, timeout=20):
-    """Spot: median underlying_price from the IV snapshot (real-time), else the
-    last EOD close, else None."""
-    symbol = symbol.upper()
-    try:
-        exps = _list_expirations(symbol, timeout)[:1]
-        if exps:
-            rows = _get("/v3/option/snapshot/greeks/implied_volatility",
-                        {"symbol": symbol, "expiration": exps[0]}, timeout)
-            px = [p for p in (_num(r.get("underlying_price")) for r in rows) if p]
-            if px:
-                return statistics.median(px)
-    except requests.RequestException:
-        pass
-    bars = _eod_bars(symbol, 10, timeout)
+def fetch_underlying(symbol, timeout=12):
+    """Cheap spot fallback: last EOD close (no option-chain download). Scans
+    prefer the underlying_price carried on tracked-strike IV rows."""
+    bars = _eod_bars(symbol.upper(), 10, timeout)
     return _num(bars[-1].get("close")) if bars else None
 
 

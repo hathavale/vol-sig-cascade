@@ -14,6 +14,7 @@ import traceback
 import anthropic
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, redirect, render_template, request, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
@@ -24,13 +25,22 @@ import market_data as md
 import scanner
 import skew_api
 import vol_skew
-from auth import auth_bp, is_authenticated, PUBLIC_PATHS
+from auth import auth_bp, is_authenticated, is_mcp_request, PUBLIC_PATHS
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 SCAN_INTERVAL_MIN = int(os.getenv("SCAN_INTERVAL_MIN", "5"))
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-secret")
+app.config.update(
+    SESSION_COOKIE_SAMESITE="Lax",
+    # Set on HTTPS deployments; off by default so plain-http local use works.
+    SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "").lower() == "true",
+)
+# Behind a local reverse proxy (Tailscale Funnel) the caller's address arrives in
+# X-Forwarded-For. Only enable when the app is not reachable except via the proxy.
+if os.getenv("TRUST_PROXY", "").lower() == "true":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 app.register_blueprint(auth_bp)
 # Public, key-authenticated read API for the skew analytics (see skew_api.py).
 app.register_blueprint(skew_api.bp)
@@ -48,7 +58,7 @@ def _require_auth():
     # when the Help tab runs an example), so it is not gated on the session here.
     if request.path.startswith(skew_api.bp.url_prefix + "/"):
         return
-    if is_authenticated():
+    if is_authenticated() or is_mcp_request():
         return
     if request.path.startswith("/api/"):
         return jsonify({"error": "Unauthorized"}), 401
@@ -295,6 +305,27 @@ def _gamma_backfill_bg():
         traceback.print_exc()
 
 
+def _run_backfills():
+    # Gamma history takes ~1 min per symbol, longer than a web request may
+    # live, so it runs in the background and fills the charts as it goes.
+    threading.Thread(target=_gamma_backfill_bg, daemon=True).start()
+    return {"backfill": backfill.run_backfill(), "gamma": "started in background"}
+
+
+@app.route("/api/backfill", methods=["POST"])
+def api_backfill():
+    """Theta historical backfill only, without a fresh scan."""
+    if not _force_lock.acquire(blocking=False):
+        return _json({"error": "A forced scan or backfill is already running"}, 409)
+    try:
+        return _json(_run_backfills())
+    except Exception as e:
+        traceback.print_exc()
+        return _json({"error": str(e)}, 500)
+    finally:
+        _force_lock.release()
+
+
 @app.route("/api/scan/force", methods=["POST"])
 def api_scan_force():
     """Forced scan (works with the market closed) + Theta historical backfill."""
@@ -302,11 +333,7 @@ def api_scan_force():
         return _json({"error": "A forced scan is already running"}, 409)
     try:
         scan = run_scan(force=True)
-        # Gamma history takes ~1 min per symbol, longer than a web request may
-        # live, so it runs in the background and fills the charts as it goes.
-        threading.Thread(target=_gamma_backfill_bg, daemon=True).start()
-        return _json({"scan": scan, "backfill": backfill.run_backfill(),
-                      "gamma": "started in background"})
+        return _json({"scan": scan, **_run_backfills()})
     except Exception as e:
         traceback.print_exc()
         return _json({"error": str(e)}, 500)

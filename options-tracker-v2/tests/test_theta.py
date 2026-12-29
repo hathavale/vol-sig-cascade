@@ -32,11 +32,29 @@ def test_chain_merge():
     assert md.mid_from_row(row) == 1.1
 
 
-def test_spot_from_underlying_price():
+def test_chain_rows_carry_underlying_price():
     with mock.patch("requests.get", _fake_get):
-        assert md.fetch_underlying("X") == 101.5
+        assert md.fetch_option_chain("X", "2099-01-15")[0]["underlying_price"] == 101.5
 
 
 def test_472_is_empty():
     with mock.patch("requests.get", _fake_get):
         assert md.fetch_option_chain("472", "2099-01-15") == []
+
+
+def test_narrow_chain_always_sends_strike():
+    calls = []
+    def g(url, params=None, timeout=None):
+        calls.append(params)
+        return _fake_get(url, params, timeout)
+    with mock.patch("requests.get", g):
+        md.fetch_option_chain("X", "2099-01-15", strikes=[724.0])
+    assert len(calls) == 4 and all(p.get("strike") == "724" for p in calls)
+
+
+def test_backfill_skips_blank_expiration():
+    import backfill
+    c = {"id": 1, "symbol": "X", "label": "l", "expiration": "", "strike": 1, "option_type": "call"}
+    with mock.patch.object(backfill.db, "snapshot_times", return_value=set()):
+        out = backfill.run_backfill([c], set())
+    assert out["errors"] and out["inserted"] == 0

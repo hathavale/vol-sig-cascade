@@ -102,8 +102,12 @@ def run_backfill(contracts=None, holidays=None):
     contracts = db.get_active_contracts() if contracts is None else contracts
     holidays = db.holiday_dates() if holidays is None else holidays
     today = datetime.now(ET).date()
-    jobs = [(c, d) for c in contracts for d in trading_days(today, holidays, c["expiration"])]
-    errors, per = [], {}
+    errors, per, jobs = [], {}, []
+    for c in contracts:
+        try:
+            jobs += [(c, d) for d in trading_days(today, holidays, c["expiration"])]
+        except (ValueError, TypeError):
+            errors.append(f"{c.get('symbol')} {c.get('label')}: bad expiration {c.get('expiration')!r}")
 
     def work(job):
         c, d = job
