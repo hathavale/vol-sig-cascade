@@ -143,7 +143,10 @@
   <div class="status">
     <span id="mkt"><span class="dot closed"></span>—</span>
     <span id="last">last scan: —</span>
-    <span>every {{ interval }} min</span>
+    <span>scan every</span>
+    <span class="seg" id="scan-interval" title="How often Theta is scanned while the market is open">
+      {% for m in (1, 5) %}<button data-m="{{ m }}"{% if m == interval %} class="active"{% endif %}>{{ m }} min</button>{% endfor %}
+    </span>
     <button id="scan-now">Scan now</button>
     <button id="scan-force" title="Forced scan now + backfill history from Theta (works when market is closed)">Force scan + backfill</button>
     <a href="/logout" style="color:var(--muted);text-decoration:none;font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:8px">Log out</a>
@@ -524,8 +527,9 @@ const PALETTE = ["#00c8ff","#22c55e","#eab308","#f472b6","#a78bfa","#fb923c","#3
 // A scan gap larger than this marks a market-closed period (overnight / weekend).
 // The two sessions are drawn adjacent (closed time compressed out) with a
 // vertical gray divider at the boundary.
-const SCAN_INTERVAL_MIN = {{ interval }};
-const GAP_MS = SCAN_INTERVAL_MIN * 60000 * 2.5;
+// Fixed, not tied to the scan interval: history holds 5-minute spacing even
+// when scans now run every minute.
+const GAP_MS = 5 * 60000 * 2.5;
 
 function toast(msg, ms=2600){ const t=$('toast'); t.textContent=msg; t.classList.add('show');
   clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'), ms); }
@@ -536,9 +540,21 @@ async function api(url, opts){ const r=await fetch(url, opts);
   if(!r.ok) throw new Error(d.error||('HTTP '+r.status)); return d; }
 
 // ── Status ─────────────────────────────────────────────
+function showInterval(min){
+  document.querySelectorAll('#scan-interval button').forEach(b=>
+    b.classList.toggle('active', +b.dataset.m===min));
+}
+$('scan-interval').addEventListener('click', async e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  try{ const r=await api('/api/interval',{method:'POST',headers:{'Content-Type':'application/json'},
+         body:JSON.stringify({minutes:+b.dataset.m})});
+    showInterval(r.interval_min); toast('Scanning every '+r.interval_min+' min');
+  }catch(err){ toast(err.message); }
+});
 async function refreshStatus(){
   try{ const s=await api('/api/status');
     marketOpen = !!s.market_open;
+    showInterval(s.interval_min);
     $('mkt').innerHTML = `<span class="dot ${marketOpen?'open':'closed'}"></span>Market ${marketOpen?'open':'closed'}`;
     $('last').textContent = 'last scan: ' + (s.last_run ? new Date(s.last_run).toLocaleString() : '—');
     // Don't call Alpha Vantage while closed — disable the manual scan button.

@@ -28,7 +28,8 @@ import vol_skew
 from auth import auth_bp, is_authenticated, is_mcp_request, PUBLIC_PATHS
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-SCAN_INTERVAL_MIN = int(os.getenv("SCAN_INTERVAL_MIN", "5"))
+SCAN_INTERVAL_MIN = int(os.getenv("SCAN_INTERVAL_MIN", "5"))  # until one is saved
+SCAN_INTERVALS = (1, 5)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-secret")
@@ -95,12 +96,22 @@ def _scheduled_scan():
         _state["last_error"] = traceback.format_exc().splitlines()[-1]
 
 
+def scan_interval():
+    """Minutes between scans: the saved choice, else SCAN_INTERVAL_MIN."""
+    try:
+        saved = db.get_setting("scan_interval_min")
+    except Exception:
+        traceback.print_exc()
+        saved = None
+    return int(saved) if saved else SCAN_INTERVAL_MIN
+
+
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
 @app.route("/")
 def index():
-    return render_template("index.html", interval=SCAN_INTERVAL_MIN)
+    return render_template("index.html", interval=scan_interval())
 
 
 # ---------------------------------------------------------------------------
@@ -395,12 +406,25 @@ def api_gamma():
     return _json(out)
 
 
+@app.route("/api/interval", methods=["POST"])
+def api_set_interval():
+    minutes = (request.get_json(silent=True) or {}).get("minutes")
+    if type(minutes) is not int or minutes not in SCAN_INTERVALS:
+        return _json({"error": "minutes must be 1 or 5"}, 400)
+    changed = minutes != scan_interval()
+    db.set_setting("scan_interval_min", minutes)
+    # Rescheduling restarts the countdown, so leave an unchanged job alone.
+    if changed and _scheduler:
+        _scheduler.reschedule_job("scan", trigger="interval", minutes=minutes)
+    return _json({"interval_min": minutes})
+
+
 @app.route("/api/status")
 def api_status():
     return _json({
         "market_open": md.is_market_open(holidays=db.holiday_dates()),
         "theta_ok": md.theta_ok(),
-        "interval_min": SCAN_INTERVAL_MIN,
+        "interval_min": scan_interval(),
         "last_run": _state["last_run"] or (
             db.last_scan_time().isoformat() if db.last_scan_time() else None),
         "last_result": _state["last_result"],
@@ -503,7 +527,11 @@ def api_skew_history():
 def _start_scheduler():
     from apscheduler.schedulers.background import BackgroundScheduler
     scheduler = BackgroundScheduler(daemon=True, timezone="UTC")
-    scheduler.add_job(_scheduled_scan, "interval", minutes=SCAN_INTERVAL_MIN,
+    try:
+        db.init_db()  # the saved interval may be read before any request
+    except Exception:
+        traceback.print_exc()
+    scheduler.add_job(_scheduled_scan, "interval", minutes=scan_interval(),
                       id="scan", max_instances=1, coalesce=True)
     scheduler.start()
     return scheduler

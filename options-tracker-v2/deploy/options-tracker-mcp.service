@@ -1,0 +1,16 @@
+[Unit]
+Description=options-tracker remote MCP
+After=network.target options-tracker-v2.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/options-tracker-v2
+EnvironmentFile=/home/ubuntu/options-tracker-v2/.env
+Environment=OPTIONS_TRACKER_MCP_URL=http://127.0.0.1:8000
+ExecStart=/home/ubuntu/options-tracker-v2/.venv/bin/python mcp_remote.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

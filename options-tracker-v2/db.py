@@ -247,6 +247,14 @@ def init_db() -> None:
                 )
                 """
             )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS optracker_settings (
+                    key   TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                )
+                """
+            )
         conn.commit()
 
 
@@ -439,6 +447,24 @@ def list_holidays(upcoming_only=True):
             )
         return [{"date": r["holiday_date"].strftime("%Y-%m-%d"), "name": r["name"]}
                 for r in cur.fetchall()]
+
+
+# ---------------------------------------------------------------------------
+# Settings
+# ---------------------------------------------------------------------------
+def get_setting(key):
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT value FROM optracker_settings WHERE key = %s", (key,))
+        row = cur.fetchone()
+        return row["value"] if row else None
+
+
+def set_setting(key, value):
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO optracker_settings (key, value) VALUES (%s, %s) "
+            "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+            (key, str(value)))
 
 
 # ---------------------------------------------------------------------------

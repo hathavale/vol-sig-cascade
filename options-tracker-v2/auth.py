@@ -29,7 +29,7 @@ PUBLIC_PATHS = {"/login", "/auth/login", "/logout", "/healthz"}
 MCP_ROUTES = {
     ("GET", "/api/contracts"), ("POST", "/api/contracts"),
     ("POST", "/api/scan/force"), ("POST", "/api/backfill"),
-    ("GET", "/api/status"),
+    ("GET", "/api/status"), ("POST", "/api/interval"),
 }
 
 

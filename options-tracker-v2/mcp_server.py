@@ -111,6 +111,13 @@ def backfill() -> dict:
 
 
 @mcp.tool()
+def set_scan_interval(minutes: int) -> dict:
+    """Set how often the server scans Theta while the market is open: 1 or 5
+    minutes. The current value is interval_min in status."""
+    return _call("POST", "/api/interval", {"minutes": int(minutes)})
+
+
+@mcp.tool()
 def status() -> dict:
     """Market open, Theta reachability, last scan time and last error."""
     return _call("GET", "/api/status")
