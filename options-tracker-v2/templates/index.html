@@ -54,6 +54,22 @@
   .tag.put  { background:rgba(239,68,68,.15); color:var(--red); }
   .muted { color:var(--muted); }
   .chart-wrap { position:relative; height:440px; }
+  /* Line charts: legend and hovered values sit beside the plot, not over it.
+     The fixed width keeps the price and gamma plot areas aligned. */
+  .chart-row { display:flex; gap:12px; }
+  .chart-row .chart-wrap { flex:1; min-width:0; }
+  .side-legend { width:215px; flex:none; font-size:12px; overflow:auto; }
+  .side-legend .when { color:var(--muted); font-size:11px; margin-bottom:4px; min-height:15px; }
+  .side-legend .item { display:flex; align-items:center; gap:7px; width:100%;
+    border:0; background:none; border-radius:4px; padding:2px 0; font-size:12px; }
+  .side-legend .item.off { opacity:.4; text-decoration:line-through; }
+  .side-legend .swatch { width:10px; height:10px; flex:none; border:2px solid; border-radius:2px; }
+  .side-legend .val { margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  @media (max-width:700px) {
+    .chart-row { flex-direction:column; gap:4px; }
+    .chart-row .chart-wrap { flex:none; }
+    .side-legend { width:auto; }
+  }
   .gc-kpis { display:flex; flex-wrap:wrap; gap:8px 22px; margin-bottom:6px; }
   .seg { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
   .seg button { border:0; border-radius:0; padding:6px 12px; }
@@ -646,6 +662,57 @@ function mapDaily(labels, rows){
   return labels.map((_,i)=>({ row: by[dates[i]]||null, last: dates[i+1]!==dates[i] }));
 }
 
+// Legend entries that stand for a pair of lines; the '·' partner has no entry.
+const LEGEND_PAIRS = { '±10%':'·10', '±50%':'·50', '±1σ range':'·projlo' };
+
+function renderSideLegend(chart){
+  const el = document.getElementById((chart.options.plugins.sideLegend||{}).id);
+  if(!el) return;
+  const tip = chart.tooltip;
+  const i = tip && tip.opacity>0 && tip.dataPoints.length ? tip.dataPoints[0].dataIndex : null;
+  const sets = chart.data.datasets;
+  const num = v => v==null ? '—' : v.toLocaleString([], {maximumFractionDigits:3});
+
+  const when = document.createElement('div');
+  when.className = 'when';
+  when.textContent = i==null ? 'Hover chart for values'
+    : new Date(chart.data.labels[i]).toLocaleString();
+
+  const rows = sets.map((ds,di)=>{
+    if(ds.label.startsWith('·')) return null;
+    const pi = sets.findIndex(d=>d.label===LEGEND_PAIRS[ds.label]);
+    const row = document.createElement('button');
+    row.className = 'item' + (chart.isDatasetVisible(di) ? '' : ' off');
+    const swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    swatch.style.borderColor = ds.borderColor || ds.backgroundColor;
+    const name = document.createElement('span');
+    name.textContent = ds.label;
+    const val = document.createElement('span');
+    val.className = 'val';
+    if(i!=null) val.textContent = pi<0 ? num(ds.data[i]) : num(sets[pi].data[i])+' / '+num(ds.data[i]);
+    row.append(swatch, name, val);
+    row.onclick = ()=>{
+      const show = !chart.isDatasetVisible(di);
+      chart.setDatasetVisibility(di, show);
+      if(pi>=0) chart.setDatasetVisibility(pi, show);
+      chart.update();
+    };
+    return row;
+  }).filter(Boolean);
+  el.replaceChildren(when, ...rows);
+}
+
+Chart.register({ id:'sideLegend', afterUpdate(chart){
+  if((chart.options.plugins.sideLegend||{}).id) renderSideLegend(chart);
+} });
+
+// Replaces the canvas legend and floating tooltip with the side panel.
+function sidePlugins(id){
+  return { sideLegend:{ id }, legend:{ display:false },
+    tooltip:{ enabled:false, external:({chart})=>renderSideLegend(chart) } };
+}
+
 function chartOptions(){
   return {
     responsive:true, maintainAspectRatio:false, animation:false,
@@ -660,10 +727,6 @@ function chartOptions(){
           ticks:{ color:'#8b98a8' }, grid:{ color:'rgba(255,255,255,.05)' } },
       // max is set per chart (3x peak) so bars stay in the lower third; axis hidden.
       yVol:{ position:'right', display:false, grid:{ drawOnChartArea:false }, beginAtZero:true },
-    },
-    plugins:{
-      legend:{ labels:{ color:'#e6edf3', boxWidth:12, filter:(item)=>!item.text.startsWith('·') } },
-      tooltip:{ callbacks:{ title:(items)=> items.length ? new Date(items[0].label).toLocaleString() : '' } },
     },
   };
 }
@@ -732,7 +795,7 @@ function buildChart(st){
     const ref=(y,label,alpha,dash)=>({ label, yAxisID:'yPrice', type:'line',
       borderColor:`rgba(230,237,243,${alpha})`, borderWidth:1, borderDash:dash,
       pointRadius:0, spanGaps:true, data: labels.map(()=>y) });
-    // '·'-prefixed labels are hidden from the legend (see chartOptions filter).
+    // '·'-prefixed labels are hidden from the legend (see renderSideLegend).
     datasets.push(
       ref(cb,'Cost basis',0.45,[]),
       ref(cb*1.10,'±10%',0.22,[4,4]), ref(cb*0.90,'·10',0.22,[4,4]),
@@ -781,13 +844,13 @@ async function loadChart(){
       panel.style.marginTop = '18px';
       panel.innerHTML = `<div style="font-size:13px;font-weight:600;margin-bottom:6px">
         ${st.name} <span class="muted sub" style="font-weight:400">${sub}</span></div>
-        <div class="chart-wrap" style="height:320px"><canvas id="cv-${id}"></canvas></div>
+        <div class="chart-row"><div class="chart-wrap" style="height:320px"><canvas id="cv-${id}"></canvas></div><div class="side-legend" style="max-height:320px" id="cv-leg-${id}"></div></div>
         <div id="gc-${id}" style="margin-top:10px">
           <div style="font-size:12px;font-weight:600;margin-bottom:4px">Gamma Cushion
             <span class="muted" style="font-weight:400">· dealer-gamma risk read-out, not a trade signal</span></div>
           <div class="gc-kpis" id="gck-${id}"></div>
-          <div class="chart-wrap" style="height:220px"><canvas id="gct-${id}"></canvas></div>
-          <div class="chart-wrap" style="height:120px;margin-top:4px"><canvas id="gcb-${id}"></canvas></div>
+          <div class="chart-row"><div class="chart-wrap" style="height:220px"><canvas id="gct-${id}"></canvas></div><div class="side-legend" style="max-height:220px" id="gct-leg-${id}"></div></div>
+          <div class="chart-row" style="margin-top:4px"><div class="chart-wrap" style="height:120px"><canvas id="gcb-${id}"></canvas></div><div class="side-legend" style="max-height:120px" id="gcb-leg-${id}"></div></div>
         </div>`;
       wrap.appendChild(panel);
     } else {
@@ -803,6 +866,7 @@ async function loadChart(){
       c.update();
     } else {
       const opts = chartOptions();
+      opts.plugins = sidePlugins('cv-leg-'+id);
       opts.plugins.sessionDividers = { boundaries: built.boundaries };
       opts.scales.yVol.max = built.volMax;
       charts[st.name] = new Chart(document.getElementById('cv-'+id),
@@ -874,18 +938,16 @@ async function loadGamma(st){
   ];
   const xs = { type:'category', offset:true, ticks:{color:'#8b98a8', maxRotation:0, autoSkip:true, maxTicksLimit:8,
     callback:function(v){ return fmtLabel(this.getLabelForValue(v)); }}, grid:{color:'rgba(255,255,255,.04)'} };
-  const base = ()=>({ responsive:true, maintainAspectRatio:false, animation:false,
-    interaction:{mode:'index', intersect:false},
-    plugins:{ legend:{ labels:{color:'#e6edf3', boxWidth:12} },
-      tooltip:{ callbacks:{ title:(items)=> items.length ? new Date(items[0].label).toLocaleString() : '' } } } });
+  const base = key=>({ responsive:true, maintainAspectRatio:false, animation:false,
+    interaction:{mode:'index', intersect:false}, plugins:sidePlugins(key+'-leg-'+id) });
   let c = gcharts[st.name];
   if(c){
     c.top.data.labels=labels; c.top.data.datasets=topData; c.top.update();
     c.bot.data.labels=labels; c.bot.data.datasets=botData; c.bot.update();
   } else {
-    const ot = base(); ot.scales={ x:xs, y:{ afterFit:s=>{s.width=GC_YW;}, ticks:{color:'#8b98a8'}, grid:{color:'rgba(255,255,255,.05)'},
+    const ot = base('gct'); ot.scales={ x:xs, y:{ afterFit:s=>{s.width=GC_YW;}, ticks:{color:'#8b98a8'}, grid:{color:'rgba(255,255,255,.05)'},
       title:{display:true,text:'Price vs gamma flip ($)',color:'#8b98a8'} } };
-    const ob = base(); ob.scales={ x:Object.assign({}, xs, {ticks:Object.assign({}, xs.ticks,{display:false})}),
+    const ob = base('gcb'); ob.scales={ x:Object.assign({}, xs, {ticks:Object.assign({}, xs.ticks,{display:false})}),
       y:{ afterFit:s=>{s.width=GC_YW;}, beginAtZero:true, ticks:{color:'#8b98a8'}, grid:{color:'rgba(255,255,255,.05)'},
       title:{display:true,text:'Put/call vol',color:'#8b98a8'} } };
     gcharts[st.name] = {
