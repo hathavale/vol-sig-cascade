@@ -547,7 +547,6 @@ const PALETTE = ["#00c8ff","#22c55e","#eab308","#f472b6","#a78bfa","#fb923c","#3
 // vertical gray divider at the boundary.
 // Fixed, not tied to the scan interval: history holds 5-minute spacing even
 // when scans now run every minute.
-const GAP_MS = 5 * 60000 * 2.5;
 
 function toast(msg, ms=2600){ const t=$('toast'); t.textContent=msg; t.classList.add('show');
   clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'), ms); }
@@ -632,19 +631,22 @@ async function addContract(){
 // ── Charts (one per strategy) ──────────────────────────
 let charts = {};   // strategy name -> Chart instance
 
-// Draw a vertical gray divider at each market-closed boundary (chart.$boundaries
-// holds the category indices where a new session starts).
+// Vertical lines where each trading day starts (bold on the 1D and 5D ranges),
+// plus a thin seam where the projection starts.
 Chart.register({
   id:'sessionDividers',
-  afterDatasetsDraw(chart){
-    const bs = (chart.options.plugins.sessionDividers || {}).boundaries || [];
-    if(!bs.length) return;
+  beforeDatasetsDraw(chart){
+    const cfg = chart.options.plugins.sessionDividers || {};
     const x=chart.scales.x, {top,bottom}=chart.chartArea, ctx=chart.ctx;
-    ctx.save(); ctx.strokeStyle='rgba(160,170,185,0.7)'; ctx.lineWidth=1;
-    bs.forEach(i=>{
-      const px=(x.getPixelForValue(i-1)+x.getPixelForValue(i))/2;
-      ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, bottom); ctx.stroke();
-    });
+    const draw=(i,color,width)=>{
+      const px = i ? (x.getPixelForValue(i-1)+x.getPixelForValue(i))/2 : x.getPixelForValue(0);
+      ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=width;
+      ctx.moveTo(px, top); ctx.lineTo(px, bottom); ctx.stroke();
+    };
+    ctx.save();
+    (cfg.days||[]).forEach(i=>draw(i,
+      cfg.bold ? 'rgba(230,237,243,.9)' : 'rgba(214,222,235,.8)', cfg.bold ? 3 : 1));
+    if(cfg.seam) draw(cfg.seam, 'rgba(160,170,185,.7)', 1);
     ctx.restore();
   }
 });
@@ -764,8 +766,7 @@ function trendLine(values){
 }
 
 // Gradient of the trend line in $ per 6.5-hour trading day. Time is counted only
-// between points on the same ET date, so nights and weekends don't dilute it
-// (not GAP_MS: backfilled history can be spaced wider than the live scans).
+// between points on the same ET date, so nights and weekends don't dilute it.
 function trendGradient(labels, trend){
   const idx = trend.map((v,i)=>v==null?null:i).filter(i=>i!=null);
   const first = idx[0], last = idx[idx.length-1];
@@ -852,16 +853,19 @@ function buildChart(st){
       ref(cb*1.50,'±50%',0.13,[2,4]), ref(cb*0.50,'·50',0.13,[2,4]),
     );
   }
-  // Session dividers within history; one seam divider where projection starts.
+  // Day starts within history. The first label counts only if it is near the
+  // open (backfill stamps the first half hour up to 10:00 ET), so a range that
+  // begins mid-session gets no line there.
   const projStart = labels.findIndex(t=>projMap[t]);
   const lastHist = projStart===-1 ? labels.length : projStart;
-  const boundaries=[];
-  for(let i=1;i<lastHist;i++){
-    if(new Date(labels[i]) - new Date(labels[i-1]) > GAP_MS) boundaries.push(i);
+  const days=[];
+  for(let i=0;i<lastHist;i++){
+    const starts = i ? etDate(labels[i])!==etDate(labels[i-1])
+      : new Date(labels[0]).toLocaleTimeString('en-GB',{timeZone:'America/New_York'}) < '10:00';
+    if(starts) days.push(i);
   }
-  if(projStart>0) boundaries.push(projStart);
   const volMax = Math.max(0, ...vol.map(p=>p.vol||0)) * 3 || undefined;
-  return {labels, datasets, boundaries, volMax};
+  return {labels, datasets, days, seam: projStart>0 ? projStart : null, volMax};
 }
 
 async function loadChart(){
@@ -907,17 +911,18 @@ async function loadChart(){
       panel.querySelector('span.sub').innerHTML = sub;
     }
     const built = buildChart(st);
+    const dividers = { days: built.days, seam: built.seam, bold: curRange==='1d'||curRange==='5d' };
     if(charts[st.name]){
       const c=charts[st.name];
       c.data.labels = built.labels;
       c.data.datasets = built.datasets;
-      c.options.plugins.sessionDividers = { boundaries: built.boundaries };
+      c.options.plugins.sessionDividers = dividers;
       c.options.scales.yVol.max = built.volMax;
       c.update();
     } else {
       const opts = chartOptions();
       opts.plugins = sidePlugins('cv-leg-'+id);
-      opts.plugins.sessionDividers = { boundaries: built.boundaries };
+      opts.plugins.sessionDividers = dividers;
       opts.scales.yVol.max = built.volMax;
       charts[st.name] = new Chart(document.getElementById('cv-'+id),
         { data:{ labels: built.labels, datasets: built.datasets }, options: opts });
