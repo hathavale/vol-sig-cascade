@@ -61,8 +61,9 @@
   .side-legend { width:215px; flex:none; font-size:12px; overflow:auto; }
   .side-legend .when { color:var(--muted); font-size:11px; margin-bottom:4px; min-height:15px; }
   .side-legend .item { display:flex; align-items:center; gap:7px; width:100%;
-    border:0; background:none; border-radius:4px; padding:2px 0; font-size:12px; }
+    border:0; background:none; border-radius:4px; padding:2px 0; font-size:12px; text-align:left; }
   .side-legend .item.off { opacity:.4; text-decoration:line-through; }
+  .side-legend .note { display:block; font-size:11px; text-align:left; }
   .side-legend .swatch { width:10px; height:10px; flex:none; border:2px solid; border-radius:2px; }
   .side-legend .val { margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums; }
   @media (max-width:700px) {
@@ -165,6 +166,7 @@
     </span>
     <button id="scan-now">Scan now</button>
     <button id="scan-force" title="Forced scan now + backfill history from Theta (works when market is closed)">Force scan + backfill</button>
+    <span id="working" class="muted" role="status" style="font-size:12px" hidden>Working ..</span>
     <a href="/logout" style="color:var(--muted);text-decoration:none;font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:8px">Log out</a>
   </div>
 </header>
@@ -688,6 +690,12 @@ function renderSideLegend(chart){
     swatch.style.borderColor = ds.borderColor || ds.backgroundColor;
     const name = document.createElement('span');
     name.textContent = ds.label;
+    if(ds.note){
+      const note = document.createElement('span');
+      note.className = 'note';
+      note.textContent = ds.note.text; note.style.color = ds.note.color;
+      name.append(note);
+    }
     const val = document.createElement('span');
     val.className = 'val';
     if(i!=null) val.textContent = pi<0 ? num(ds.data[i]) : num(sets[pi].data[i])+' / '+num(ds.data[i]);
@@ -741,6 +749,43 @@ function netSummary(st){
   return `mid ${fmtNet(last.mid)} · buy ${fmtNet(last.buy)} · sell ${fmtNet(last.sell)}${cb}`;
 }
 
+// Least-squares line through the non-null values. x is the label index, not the
+// timestamp, so it stays straight on the gap-free category axis. null outside
+// the data's span (never into the projection); null overall if under 2 points.
+function trendLine(values){
+  const pts = values.map((y,x)=>[x,y]).filter(p=>p[1]!=null);
+  if(pts.length<2) return null;
+  const mx = pts.reduce((a,p)=>a+p[0],0)/pts.length;
+  const my = pts.reduce((a,p)=>a+p[1],0)/pts.length;
+  const slope = pts.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0) /
+                pts.reduce((a,p)=>a+(p[0]-mx)**2,0);
+  const first = pts[0][0], last = pts[pts.length-1][0];
+  return values.map((_,x)=> x<first||x>last ? null : my+slope*(x-mx));
+}
+
+// Gradient of the trend line in $ per 6.5-hour trading day. Time is counted only
+// between points on the same ET date, so nights and weekends don't dilute it
+// (not GAP_MS: backfilled history can be spaced wider than the live scans).
+function trendGradient(labels, trend){
+  const idx = trend.map((v,i)=>v==null?null:i).filter(i=>i!=null);
+  const first = idx[0], last = idx[idx.length-1];
+  let ms = 0;
+  for(let i=first+1;i<=last;i++){
+    if(etDate(labels[i])===etDate(labels[i-1])) ms += new Date(labels[i]) - new Date(labels[i-1]);
+  }
+  return ms ? (trend[last]-trend[first]) / (ms/3600000) * 6.5 : null;
+}
+
+// Legend text and colour for a gradient; 4 decimals so near-flat lines still
+// show a sign.
+function gradientNote(g){
+  if(g==null) return null;
+  const v = Math.abs(g).toFixed(4);
+  if(+v===0) return { text:'flat $0.0000/day', color:'#8b98a8' };
+  return g>0 ? { text:`▲ rising +$${v}/day`, color:'#22c55e' }
+             : { text:`▼ falling −$${v}/day`, color:'#ef4444' };
+}
+
 // Build a category-axis chart: sessions are drawn adjacent (no time gap), with
 // boundary indices where the market was closed between two consecutive scans.
 function buildChart(st){
@@ -767,6 +812,11 @@ function buildChart(st){
       categoryPercentage:.9,
       data: labels.map(t=> volMap[t]!=null ? volMap[t] : null) },
   ];
+  const trend = trendLine(datasets[1].data);
+  if(trend) datasets.push({ label:'Net mid trend', yAxisID:'yPrice', type:'line',
+    borderColor:'#eab308', backgroundColor:'transparent', borderWidth:1.5,
+    borderDash:[10,4], pointRadius:0, spanGaps:true, data: trend,
+    note: gradientNote(trendGradient(labels, trend)) });
   // Forward projection (theta decay) + ±1σ underlying band. The line and band
   // are anchored to the last actual Black-Scholes value so they emanate from it.
   if(proj.length){
@@ -969,7 +1019,25 @@ async function loadHolidays(){
   }catch(e){}
 }
 
-async function refreshAll(){ await Promise.all([loadContracts(), refreshStatus()]); await loadChart(); }
+async function refreshAll(){ pollWorking(); await Promise.all([loadContracts(), refreshStatus()]); await loadChart(); }
+
+// ── Background backfill indicator ──────────────────────
+let backfillBusy = false, forcing = false;
+function showWorking(current){
+  $('working').hidden = !(backfillBusy || forcing);
+  $('working').title = current ? 'Backfilling '+current : 'Backfilling history';
+}
+async function pollWorking(){
+  let s;
+  try{ s = await api('/api/backfill/status'); }catch(e){ return; }
+  const finished = backfillBusy && !s.working;
+  backfillBusy = s.working;
+  showWorking(s.current);
+  if(finished){
+    if(s.errors.length) toast('Backfill finished with '+s.errors.length+' issue(s): '+s.errors[0]);
+    await refreshAll();
+  }
+}
 
 // ── Snapshot import ────────────────────────────────────
 function processBlob(blob){
@@ -1661,11 +1729,12 @@ $('scan-now').onclick=async()=>{ $('scan-now').textContent='Scanning…';
   }catch(e){ toast(e.message); }
   finally{ $('scan-now').textContent='Scan now'; await refreshAll(); } };
 $('scan-force').onclick=async()=>{ const b=$('scan-force'); b.disabled=true; b.textContent='Running…';
+  forcing=true; showWorking();
   try{ const r=await api('/api/scan/force',{method:'POST'}); const s=r.scan||{}, k=r.backfill||{};
     toast('Scanned '+(s.matched??0)+', backfilled '+k.inserted+' points'
       + (k.errors&&k.errors.length?(' · '+k.errors.length+' issue(s)'):''));
   }catch(e){ toast(/409|already running/.test(e.message)?'Already running — try again shortly':e.message); }
-  finally{ b.disabled=false; b.textContent='Force scan + backfill'; await refreshAll(); } };
+  finally{ forcing=false; showWorking(); b.disabled=false; b.textContent='Force scan + backfill'; await refreshAll(); } };
 $('purge-btn').onclick=async()=>{ if(!confirm('Delete ALL tracked contracts and their history?'))return;
   await api('/api/contracts/all',{method:'DELETE'}); await refreshAll(); toast('Purged all.'); };
 $('save-cb').onclick=async()=>{
@@ -1917,6 +1986,7 @@ async function initHelp(){
 refreshAll();
 loadHolidays();
 setInterval(refreshStatus, 30000);
+setInterval(pollWorking, 3000);
 // No new data arrives while the market is closed, so don't keep re-plotting;
 // resume automatically once it reopens. (Manual actions/range changes still plot.)
 setInterval(()=>{ loadContracts(); if(marketOpen) loadChart(); }, 60000);

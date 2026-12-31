@@ -19,6 +19,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 import backfill
+import backfill_queue
 import db
 import gamma_cushion as gc
 import market_data as md
@@ -149,6 +150,7 @@ def api_add_contract():
     quantity = p.get("quantity") or 1
     row = db.create_contract(symbol, option_type, strike, expiration,
                              strategy=strategy, side=side, quantity=quantity)
+    backfill_queue.enqueue([row])
     return _json({"contract": row})
 
 
@@ -181,6 +183,7 @@ def api_bulk_contracts():
             added.append(row)
         except Exception:
             continue
+    backfill_queue.enqueue(added)
     return _json({"added": len(added)})
 
 
@@ -311,7 +314,9 @@ _force_lock = threading.Lock()
 
 def _gamma_backfill_bg():
     try:
-        backfill.run_gamma_backfill()
+        for symbol in sorted({c["symbol"] for c in db.get_active_contracts()}):
+            with backfill_queue.lock:  # per symbol, so others can take a turn
+                backfill.run_gamma_backfill([symbol])
     except Exception:
         traceback.print_exc()
 
@@ -319,8 +324,10 @@ def _gamma_backfill_bg():
 def _run_backfills():
     # Gamma history takes ~1 min per symbol, longer than a web request may
     # live, so it runs in the background and fills the charts as it goes.
+    with backfill_queue.lock:
+        result = backfill.run_backfill()
     threading.Thread(target=_gamma_backfill_bg, daemon=True).start()
-    return {"backfill": backfill.run_backfill(), "gamma": "started in background"}
+    return {"backfill": result, "gamma": "started in background"}
 
 
 @app.route("/api/backfill", methods=["POST"])
@@ -335,6 +342,12 @@ def api_backfill():
         return _json({"error": str(e)}, 500)
     finally:
         _force_lock.release()
+
+
+@app.route("/api/backfill/status")
+def api_backfill_status():
+    """In-memory only, so the page can poll it often without touching Theta."""
+    return _json(backfill_queue.status())
 
 
 @app.route("/api/scan/force", methods=["POST"])

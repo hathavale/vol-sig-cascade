@@ -127,9 +127,12 @@ def run_backfill(contracts=None, holidays=None):
                 errors.append(err)
     inserted = updated = 0
     for pk, rows in per.items():
-        have = db.snapshot_times(pk)
-        inserted += db.insert_backfill_snapshots([r for r in rows if r["scanned_at"] not in have])
-        updated += db.update_backfill_volume([r for r in rows if r["scanned_at"] in have])
+        try:
+            have = db.snapshot_times(pk)
+            inserted += db.insert_backfill_snapshots([r for r in rows if r["scanned_at"] not in have])
+            updated += db.update_backfill_volume([r for r in rows if r["scanned_at"] in have])
+        except Exception as e:  # e.g. deleted mid-run; still save the others
+            errors.append(f"contract {pk}: {e}")
     return {"contracts": len(contracts), "inserted": inserted, "updated": updated,
             "errors": errors}
 
